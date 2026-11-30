@@ -1,17 +1,30 @@
 import Dao.AdopcionDao;
 import Dao.AdoptanteDao;
 import Dao.AnimalDao;
+import Dao.GestionDao;
 import Dao.RefugioDao;
 import Models.*;
+import Parsers.JSON_XMLexporters;
+import Seguridad_Control.GestorCredenciales;
+import Seguridad_Control.RegistroSesiones;
+import com.mongodb.client.MongoDatabase;
+import org.bson.Document;
 
 import java.io.BufferedReader;
+import java.io.Console;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
+import java.security.GeneralSecurityException;
 
 public class App {
 
@@ -33,7 +46,20 @@ public class App {
     static AdoptanteDao adoptanteDao = new AdoptanteDao();
     static AdopcionDao adopcionDao = new AdopcionDao();
 
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws IOException, GeneralSecurityException {
+        String usuarioSesion;
+        try {
+            usuarioSesion = iniciarSesion();
+        } catch (IOException e) {
+            System.out.println("No se pueden leer los ficheros de seguridad.");
+            return;
+        } catch (GeneralSecurityException e) {
+            System.out.println("Error en el sistema de seguridad. No se puede iniciar sesión.");
+            return;
+        }
+        if (usuarioSesion == null) {
+            return;
+        }
         cargarDatosIniciales();
 
         int opcion = -1;
@@ -45,7 +71,10 @@ public class App {
                     "\t2) Adoptantes\n" +
                     "\t3) Adopciones\n" +
                     "\t4) Sobre el refugio\n" +
-                    "\t5) Salir\n" +
+                    "\t5) Exportar a JSON\n" +
+                    "\t6) Exportar a XML\n" +
+                    "\t7) Cambiar contraseña\n" +
+                    "\t8) Salir\n" +
                     "--> Opción: "
             );
             try {
@@ -70,11 +99,152 @@ public class App {
                     menuRefugio();
                     break;
                 case 5:
+                    exportadorJSON();
+                    break;
+                case 6:
+                    exportadorXML();
+                    break;
+                case 7:
+                    try {
+                        cambiarContrasena(usuarioSesion);
+                    } catch (IOException | GeneralSecurityException e) {
+                        System.out.println("No se ha podido cambiar la contraseña.");
+                    }
+                    break;
+                case 8:
+                    try {
+                        RegistroSesiones.registrarCierre(usuarioSesion);
+                    } catch (IOException e) {
+                        System.out.println("No se ha podido registrar el cierre de sesión.");
+                    }
                     break;
                 default:
-                    System.out.println("Selecciona una opción válida entre el 1 y 5");
+                    System.out.println("Selecciona una opción válida entre el 1 y 8");
             }
-        } while (opcion != 5);
+        } while (opcion != 8);
+    }
+
+    private static String iniciarSesion() throws IOException, GeneralSecurityException {
+        if (GestorCredenciales.crearUsuarioInicialSiNoExiste()) {
+            System.out.println("Se ha creado el usuario de control: admin / 12345Abcde.");
+            System.out.println("Cambia esta contraseña desde la opción 7 del menú.");
+        }
+
+        int intentosFallidos = 0;
+        while (true) {
+            System.out.print("=========\n" +
+                    "\tACCESO\n" +
+                    "=========\n" +
+                    "\t1) Iniciar sesión\n" +
+                    "\t2) Registrarse\n" +
+                    "\t3) Salir\n" +
+                    "--> Opción: ");
+            String opcion = br.readLine();
+            if (opcion == null) {
+                return null;
+            }
+
+            switch (opcion.trim()) {
+                case "1":
+                    String usuario = pedirLogin();
+                    if (usuario != null) {
+                        return usuario;
+                    }
+                    intentosFallidos++;
+                    if (intentosFallidos == 3) {
+                        RegistroSesiones.registrarBloqueo();
+                        System.out.println("Se ha alcanzado el máximo de intentos.");
+                        return null;
+                    }
+                    System.out.println("Usuario o contraseña incorrectos. Intentos restantes: " + (3 - intentosFallidos));
+                    break;
+                case "2":
+                    registrarUsuario();
+                    break;
+                case "3":
+                    return null;
+                default:
+                    System.out.println("Selecciona una opción válida entre el 1 y 3");
+            }
+        }
+    }
+
+    private static String pedirLogin() throws IOException, GeneralSecurityException {
+        System.out.print("Usuario: ");
+        String usuario = br.readLine();
+        char[] contrasena = leerContrasena("Contraseña: ");
+        try {
+            if (GestorCredenciales.autenticar(usuario, contrasena)) {
+                RegistroSesiones.registrarAcceso(usuario);
+                System.out.println("Acceso correcto. Bienvenido/a, " + usuario + ".");
+                return usuario;
+            }
+        } finally {
+            Arrays.fill(contrasena, '\0');
+        }
+        RegistroSesiones.registrarFallo(usuario);
+        return null;
+    }
+
+    private static void registrarUsuario() throws IOException, GeneralSecurityException {
+        System.out.print("Nuevo usuario (4-20 letras o números): ");
+        String usuario = br.readLine();
+        char[] contrasena = leerContrasena("Contraseña (3-8 caracteres, mayúscula, minúscula y número): ");
+        char[] confirmacion = leerContrasena("Repite la contraseña: ");
+        try {
+            if (!Arrays.equals(contrasena, confirmacion)) {
+                System.out.println("Las contraseñas no coinciden.");
+                return;
+            }
+            GestorCredenciales.crearUsuario(usuario, contrasena);
+            RegistroSesiones.registrarAlta(usuario);
+            System.out.println("Usuario creado. Ya puedes iniciar sesión.");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());   // motivo: formato, usuario repetido...
+        } finally {
+            Arrays.fill(contrasena, '\0');
+            Arrays.fill(confirmacion, '\0');
+        }
+    }
+    private static void cambiarContrasena(String usuarioSesion) throws IOException, GeneralSecurityException {
+        char[] contrasenaActual = leerContrasena("Contraseña actual: ");
+        try {
+            if (!GestorCredenciales.autenticar(usuarioSesion, contrasenaActual)) {
+                System.out.println("La contraseña actual no es correcta.");
+                return;
+            }
+        } finally {
+            Arrays.fill(contrasenaActual, '\0');
+        }
+
+        char[] nuevaContrasena = leerContrasena("Nueva contraseña (3-8 caracteres, mayúscula, minúscula y número): ");
+        char[] confirmacion = leerContrasena("Repite la nueva contraseña: ");
+        try {
+            if (!Arrays.equals(nuevaContrasena, confirmacion)) {
+                System.out.println("Las contraseñas no coinciden.");
+                return;
+            }
+            GestorCredenciales.cambiarContrasena(usuarioSesion, nuevaContrasena);
+            RegistroSesiones.registrarCambioContrasena(usuarioSesion);
+            System.out.println("Contraseña actualizada.");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        } finally {
+            Arrays.fill(nuevaContrasena, '\0');
+            Arrays.fill(confirmacion, '\0');
+        }
+    }
+
+    private static char[] leerContrasena(String mensaje) throws IOException {
+        Console consola = System.console();
+        if (consola != null) {
+            char[] contrasena = consola.readPassword("%s", mensaje);
+            return contrasena == null ? new char[0] : contrasena;
+        }
+
+        System.out.print(mensaje);
+        String entrada = br.readLine();
+        return entrada == null ? new char[0] : entrada.toCharArray();
     }
 
     public static void cargarDatosIniciales() {
@@ -99,6 +269,40 @@ public class App {
         if (refugioCargado != null) {
             refugio = refugioCargado;
         }
+    }
+
+    public static void exportadorJSON() throws IOException {
+        String carpeta = "exportacionesJSON";
+        Files.createDirectories(Paths.get(carpeta));
+        String fichero = carpeta + File.separator + "exportacion.json";
+
+        JSON_XMLexporters.exportarJson(obtenerDatosDeTodasLasColecciones(), fichero);
+        System.out.println("Exportación JSON guardada en " + fichero);
+    }
+
+    public static void exportadorXML() throws IOException {
+        String carpeta = "exportacionesXML";
+        Files.createDirectories(Paths.get(carpeta));
+        String fichero = carpeta + File.separator + "exportacion.xml";
+
+        JSON_XMLexporters.exportarXml(obtenerDatosDeTodasLasColecciones(), "baseDatos", "coleccion", fichero);
+        System.out.println("Exportación XML guardada en " + fichero);
+    }
+
+    private static List<Document> obtenerDatosDeTodasLasColecciones() {
+        MongoDatabase baseDatos = GestionDao.getInstancia().getBaseDatos();
+        List<String> nombresColecciones = baseDatos.listCollectionNames().into(new ArrayList<>());
+        Collections.sort(nombresColecciones);
+
+        List<Document> datos = new ArrayList<>();
+        for (String nombreColeccion : nombresColecciones) {
+            List<Document> documentos = baseDatos.getCollection(nombreColeccion)
+                    .find()
+                    .into(new ArrayList<>());
+            datos.add(new Document("nombre", nombreColeccion)
+                    .append("documentos", documentos));
+        }
+        return datos;
     }
 
 
@@ -646,7 +850,7 @@ public class App {
                 default:
                     System.out.println("Error: Introduce un numero entero del 1 al 9");
             }
-        } while (opcion != 8);
+        } while (opcion != 9);
     }
 
     /**
@@ -1341,7 +1545,7 @@ public class App {
                 default:
                     System.out.println("Error: Introduce un numero entero del 1 al 7");
             }
-        } while (opcion != 8);
+        } while (opcion != 7);
     }
 
     public static void informacionGeneral() throws IOException {

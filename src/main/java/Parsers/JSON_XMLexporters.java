@@ -23,8 +23,7 @@ public class JSON_XMLexporters {
         System.out.println("Elige como quieres exportar los datos: \n" +
                 "1- JSON \n" +
                 "2- XML \n" +
-                "3- Ambos \n" +
-                "4- Cancelar");
+                "3- Cancelar");
         opcionFormato = Integer.parseInt(br.readLine());
 
         switch (opcionFormato) {
@@ -37,13 +36,6 @@ public class JSON_XMLexporters {
                 System.out.println("✓ Exportado a " + ruta + ".xml");
                 break;
             case 3:
-                exportarJson(documentos, ruta + ".json");
-                System.out.println("✓ Exportado a " + ruta + ".json");
-
-                exportarXml(documentos, raiz, elemento, ruta + ".xml");
-                System.out.println("✓ Exportado a " + ruta + ".xml");
-                break;
-            case 4:
                 break;
             default:
                 System.out.println("Introduce un nuemro entero del 1 al 4");

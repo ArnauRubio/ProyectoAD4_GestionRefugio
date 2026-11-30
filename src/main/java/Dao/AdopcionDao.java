@@ -52,8 +52,7 @@ public class AdopcionDao extends Dao<Adopcion, Integer> implements IAdopcionDao 
         a.setEnRefugio(!d.getBoolean("eliminado", false));
 
         for (Document s : d.getList("seguimiento", Document.class, new ArrayList<>())) {
-            a.getSeguimiento().add(
-                    new Seguimiento(s.getDate("fecha"), s.getString("comentario"))
+            a.getSeguimiento().add(new Seguimiento(s.getDate("fecha"), s.getString("comentario"), a)
             );
         }
         return a;
