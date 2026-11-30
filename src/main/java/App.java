@@ -579,7 +579,7 @@ public class App {
         String vet = br.readLine();
         RegistroMedico reg;
         try {
-             reg = new RegistroMedico(fecha, descripcion, vet);
+            reg = new RegistroMedico(fecha, descripcion, vet);
         } catch (Exception e) {
             System.out.println("Error, no se ha podido crear el registro");
             return;
@@ -638,10 +638,13 @@ public class App {
                     buscarAdoptantePorDni();
                     break;
                 case 8:
+                    consultarSolicitudesAdopciones();
+                    break;
+                case 9:
                     System.out.println("*Volviendo al menú principal");
                     break;
                 default:
-                    System.out.println("Error: Introduce un numero entero del 1 al 8");
+                    System.out.println("Error: Introduce un numero entero del 1 al 9");
             }
         } while (opcion != 8);
     }
@@ -888,6 +891,41 @@ public class App {
         }
     }
 
+    public static void consultarSolicitudesAdopciones() {
+        System.out.println("------");
+        System.out.println("--- Consultar solicitudes y adopciones ---");
+
+        // Se muestra lista de adoptantes y eligen una
+        mostrarLista(adoptantes);
+
+        System.out.print("--> Elige: ");
+        int opcion = -1;
+        try {
+            opcion = Integer.parseInt(br.readLine());
+        } catch (NumberFormatException e) {
+            System.out.println("Valor no válido");
+            return;
+        } catch (IOException e) {
+            System.out.println("Error");
+        }
+
+        if (opcion < 0 || opcion >= adoptantes.size()) {
+            System.out.println("Índice no válido");
+            return;
+        }
+
+        // Mostrar solicitudes + adopciones
+        List<Adopcion> susAdopciones = adoptantes.get(opcion).getAdopciones();
+        for (int i = 0; i < susAdopciones.size(); i++) {
+            if (susAdopciones.get(i).getEstado().toString().equals("APROBADA")) {
+                System.out.println(i + " - " + susAdopciones.get(i).getAnimal().getNombre() + " --> APROBADA");
+            } else {
+                System.out.println(i + " - " + susAdopciones.get(i).getAnimal().getNombre());
+            }
+        }
+
+    }
+
     /**
      * Muestra las opciones para administrar adopciones.
      */
@@ -902,7 +940,8 @@ public class App {
                     "\t4) Listado de adopciones\n" +
                     "\t5) Búsqueda por animal\n" +
                     "\t6) Búsqueda por adoptante\n" +
-                    "\t7) Volver\n" +
+                    "\t7) Nueva consulta\n" +
+                    "\t8) Volver\n" +
                     "--> Opción: "
             );
             try {
@@ -934,12 +973,15 @@ public class App {
                     buscarAdopcionPorAdoptante();
                     break;
                 case 7:
+                    nuevoSeguimiento();
+                    break;
+                case 8:
                     System.out.println("*Volviendo al menú principal");
                     break;
                 default:
-                    System.out.println("Error: Introduce un numero entero del 1 al 7");
+                    System.out.println("Error: Introduce un numero entero del 1 al 8");
             }
-        } while (opcion != 7);
+        } while (opcion != 8);
     }
 
     /**
@@ -1005,6 +1047,10 @@ public class App {
 
         Adopcion adopcion = new Adopcion(animal, adoptante, fecha, observ);
         adopcion.setId(adopcionDao.siguienteId());
+
+        adoptante.getAdopciones().add(adopcion);
+        animal.getAdopciones().add(adopcion);
+
         adopciones.add(adopcion);
         all_adopciones.add(adopcion);
 
@@ -1042,6 +1088,9 @@ public class App {
         Adopcion aEliminar = adopciones.get(opcion);
         aEliminar.setEnRefugio(false);
         adopciones.remove(aEliminar);
+
+        aEliminar.getAdoptante().getAdopciones().remove(aEliminar);
+        aEliminar.getAnimal().getAdopciones().remove(aEliminar);
 
         // BD
         adopcionDao.eliminar(aEliminar.getId());
@@ -1198,6 +1247,51 @@ public class App {
         }
     }
 
+    public static void nuevoSeguimiento() throws IOException {
+        System.out.println("------");
+        System.out.println("--- Editar adopción ---");
+
+        // Se muestra lista de adopciones y eligen una
+        mostrarLista(adopciones);
+
+        System.out.print("--> Editar: ");
+        int opcion = -1;
+        try {
+            opcion = Integer.parseInt(br.readLine());
+        } catch (NumberFormatException e) {
+            System.out.println("Valor no válido");
+            return;
+        } catch (IOException e) {
+            System.out.println("Error");
+        }
+
+        if (opcion < 0 || opcion >= adopciones.size()) {
+            System.out.println("Índice no válido");
+            return;
+        }
+
+        mostrarLista(adopciones.get(opcion).getSeguimiento());
+
+        // Nuevo seguimiento
+        Date fecha;
+        try {
+            SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
+            formato.setLenient(false);
+            System.out.print("Fecha (dd/mm/yyyy): ");
+            fecha = formato.parse(br.readLine());
+        } catch (ParseException | IOException e) {
+            System.out.println("Fecha no válida. Usa el formato dd/mm/yyyy.");
+            return;
+        }
+
+        System.out.print("Comentario: ");
+        String comentario = br.readLine();
+
+        Seguimiento seguimiento = new Seguimiento(fecha, comentario, adopciones.get(opcion));
+        adopciones.get(opcion).getSeguimiento().add(seguimiento);
+
+        System.out.println("Nuevo seguimiento añadido");
+    }
 
     public static void menuRefugio() throws IOException {
         int opcion = -1;

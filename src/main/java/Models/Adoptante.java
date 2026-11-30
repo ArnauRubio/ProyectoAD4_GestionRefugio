@@ -1,6 +1,8 @@
 package Models;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 public class Adoptante {
     private int id;
@@ -13,6 +15,7 @@ public class Adoptante {
     private Date fechaRegistro;    // aaaa-mm-dd
     private String preferencias;  // array de textos
     private boolean enRefugio;
+    private List<Adopcion> adopciones;
 
     public Adoptante() {
     }
@@ -28,6 +31,7 @@ public class Adoptante {
         this.fechaRegistro = fechaRegistro;
         this.preferencias = preferencias;
         this.enRefugio = true;
+        this.adopciones = new ArrayList<>();
     }
 
     public int getId() {
@@ -108,6 +112,14 @@ public class Adoptante {
 
     public void setEnRefugio(boolean enRefugio) {
         this.enRefugio = enRefugio;
+    }
+
+    public List<Adopcion> getAdopciones() {
+        return adopciones;
+    }
+
+    public void setAdopciones(List<Adopcion> adopciones) {
+        this.adopciones = adopciones;
     }
 
     @Override

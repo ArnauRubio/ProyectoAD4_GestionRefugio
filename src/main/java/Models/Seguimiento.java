@@ -11,13 +11,15 @@ public class Seguimiento {
 
     private Date fecha;       // aaaa-mm-dd
     private String comentario;
+    private Adopcion adopcion;
 
     public Seguimiento() {
     }
 
-    public Seguimiento(Date fecha, String comentario) {
+    public Seguimiento(Date fecha, String comentario, Adopcion adopcion) {
         this.fecha = fecha;
         this.comentario = comentario;
+        this.adopcion = adopcion;
     }
 
     public Date getFecha() {
