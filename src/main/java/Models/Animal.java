@@ -16,7 +16,7 @@ public class Animal {
     private EstadoAnimal estado;
     private List<RegistroMedico> historialMedico = new ArrayList<>();
     private boolean enRefugio;      // borrado lógico
-    private List<Adopcion> adopciones;
+    private List<Adopcion> adopciones = new ArrayList<>();
 
     public Animal() {
     }
@@ -32,7 +32,6 @@ public class Animal {
         this.fechaIngreso = fechaIngreso;
         this.estado = estado;
         this.enRefugio = true;
-        this.adopciones = new ArrayList<>();
     }
 
     public int getId() {
@@ -124,11 +123,14 @@ public class Animal {
     }
 
     public List<Adopcion> getAdopciones() {
+        if (adopciones == null) {
+            adopciones = new ArrayList<>();
+        }
         return adopciones;
     }
 
     public void setAdopciones(List<Adopcion> adopciones) {
-        this.adopciones = adopciones;
+        this.adopciones = adopciones == null ? new ArrayList<>() : adopciones;
     }
 
     @Override

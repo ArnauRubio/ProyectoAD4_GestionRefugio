@@ -15,7 +15,7 @@ public class Adoptante {
     private Date fechaRegistro;    // aaaa-mm-dd
     private String preferencias;  // array de textos
     private boolean enRefugio;
-    private List<Adopcion> adopciones;
+    private List<Adopcion> adopciones = new ArrayList<>();
 
     public Adoptante() {
     }
@@ -31,7 +31,6 @@ public class Adoptante {
         this.fechaRegistro = fechaRegistro;
         this.preferencias = preferencias;
         this.enRefugio = true;
-        this.adopciones = new ArrayList<>();
     }
 
     public int getId() {
@@ -115,11 +114,14 @@ public class Adoptante {
     }
 
     public List<Adopcion> getAdopciones() {
+        if (adopciones == null) {
+            adopciones = new ArrayList<>();
+        }
         return adopciones;
     }
 
     public void setAdopciones(List<Adopcion> adopciones) {
-        this.adopciones = adopciones;
+        this.adopciones = adopciones == null ? new ArrayList<>() : adopciones;
     }
 
     @Override

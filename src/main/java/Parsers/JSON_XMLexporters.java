@@ -56,6 +56,9 @@ public class JSON_XMLexporters {
             }
             pw.println();
             pw.println("]");
+            if (pw.checkError()) {
+                throw new IOException("No se pudo completar la escritura del fichero JSON: " + fichero);
+            }
         }
     }
 
@@ -71,6 +74,9 @@ public class JSON_XMLexporters {
 
         try (PrintWriter pw = new PrintWriter(new FileWriter(fichero))) {
             pw.print(sb);
+            if (pw.checkError()) {
+                throw new IOException("No se pudo completar la escritura del fichero XML: " + fichero);
+            }
         }
     }
 

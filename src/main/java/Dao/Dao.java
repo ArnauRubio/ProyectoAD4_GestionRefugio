@@ -63,8 +63,7 @@ public class Dao<T, K> implements IDao<T, K> {
 
     @Override
     public List<T> listarTodos() {
-        // ne = "not equal": así también salen los documentos que no tienen el campo
-        return buscar(Filters.ne("eliminado", true));
+        return buscar(new Document());
     }
 
     @Override
@@ -76,7 +75,7 @@ public class Dao<T, K> implements IDao<T, K> {
 
     @Override
     public boolean eliminar(K id) {
-        return coleccion.deleteOne(Filters.eq("_id", id)).getDeletedCount() > 0;
+        return marcarEliminado(id);
     }
 
     @Override
@@ -87,7 +86,7 @@ public class Dao<T, K> implements IDao<T, K> {
 
     @Override
     public List<Document> listarDocumentos() {
-        return coleccion.find(Filters.ne("eliminado", true)).sort(orden()).into(new ArrayList<>());
+        return coleccion.find().sort(orden()).into(new ArrayList<>());
     }
 
     // ---------- Ayudas para las hijas ----------

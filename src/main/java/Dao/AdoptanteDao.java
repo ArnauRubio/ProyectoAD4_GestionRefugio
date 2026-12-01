@@ -79,13 +79,4 @@ public class AdoptanteDao extends Dao<Adoptante, Integer> implements IAdoptanteD
         return super.buscarPorId(id);
     }
 
-    @Override
-    public boolean eliminar(Integer id) {
-        return false;
-    }
-
-    @Override
-    public boolean marcarEliminado(Integer id) {
-        return false;
-    }
 }

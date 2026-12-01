@@ -8,6 +8,7 @@ import Parsers.JSON_XMLexporters;
 import Seguridad_Control.GestorCredenciales;
 import Seguridad_Control.RegistroSesiones;
 import com.mongodb.client.MongoDatabase;
+import com.mongodb.MongoException;
 import org.bson.Document;
 
 import java.io.BufferedReader;
@@ -17,6 +18,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.text.ParsePosition;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -60,7 +62,12 @@ public class App {
         if (usuarioSesion == null) {
             return;
         }
-        cargarDatosIniciales();
+        try {
+            cargarDatosIniciales();
+        } catch (MongoException e) {
+            System.out.println("No se pudieron cargar los datos de MongoDB: " + e.getMessage());
+            return;
+        }
 
         int opcion = -1;
         do {
@@ -78,48 +85,61 @@ public class App {
                     "--> Opción: "
             );
             try {
-                opcion = Integer.parseInt(br.readLine());
+                String entrada = br.readLine();
+                if (entrada == null) {
+                    opcion = 8;
+                } else {
+                    opcion = Integer.parseInt(entrada);
+                }
             } catch (NumberFormatException e) {
                 System.out.println("Valor no válido");
+                continue;
             } catch (IOException e) {
-                System.out.println("Error");
+                System.out.println("No se ha podido leer la opción.");
+                continue;
             }
 
-            switch (opcion) {
-                case 1:
-                    menuAnimales();
-                    break;
-                case 2:
-                    menuAdoptantes();
-                    break;
-                case 3:
-                    menuAdopciones();
-                    break;
-                case 4:
-                    menuRefugio();
-                    break;
-                case 5:
-                    exportadorJSON();
-                    break;
-                case 6:
-                    exportadorXML();
-                    break;
-                case 7:
-                    try {
-                        cambiarContrasena(usuarioSesion);
-                    } catch (IOException | GeneralSecurityException e) {
-                        System.out.println("No se ha podido cambiar la contraseña.");
-                    }
-                    break;
-                case 8:
-                    try {
-                        RegistroSesiones.registrarCierre(usuarioSesion);
-                    } catch (IOException e) {
-                        System.out.println("No se ha podido registrar el cierre de sesión.");
-                    }
-                    break;
-                default:
-                    System.out.println("Selecciona una opción válida entre el 1 y 8");
+            try {
+                switch (opcion) {
+                    case 1:
+                        menuAnimales();
+                        break;
+                    case 2:
+                        menuAdoptantes();
+                        break;
+                    case 3:
+                        menuAdopciones();
+                        break;
+                    case 4:
+                        menuRefugio();
+                        break;
+                    case 5:
+                        exportadorJSON();
+                        break;
+                    case 6:
+                        exportadorXML();
+                        break;
+                    case 7:
+                        try {
+                            cambiarContrasena(usuarioSesion);
+                        } catch (IOException | GeneralSecurityException e) {
+                            System.out.println("No se ha podido cambiar la contraseña.");
+                        }
+                        break;
+                    case 8:
+                        try {
+                            RegistroSesiones.registrarCierre(usuarioSesion);
+                        } catch (IOException e) {
+                            System.out.println("No se ha podido registrar el cierre de sesión.");
+                        }
+                        break;
+                    default:
+                        System.out.println("Selecciona una opción válida entre el 1 y 8");
+                }
+            } catch (MongoException e) {
+                System.out.println("Error al acceder a MongoDB: " + e.getMessage());
+            } catch (IOException e) {
+                System.out.println("Error de entrada/salida: " + e.getMessage());
             }
         } while (opcion != 8);
     }
@@ -257,14 +277,26 @@ public class App {
         adopciones.clear();
 
         all_animales.addAll(animalDao.listarTodos());
-        animales.addAll(all_animales);
+        for (Animal animal : all_animales) {
+            if (animal.isEnRefugio()) {
+                animales.add(animal);
+            }
+        }
 
         all_adoptantes.addAll(adoptanteDao.listarTodos());
-        adoptantes.addAll(all_adoptantes);
+        for (Adoptante adoptante : all_adoptantes) {
+            if (adoptante.isEnRefugio()) {
+                adoptantes.add(adoptante);
+            }
+        }
 
         // Se cargan después de animales y adoptantes porque son referencias.
         all_adopciones.addAll(adopcionDao.listarTodos());
-        adopciones.addAll(all_adopciones);
+        for (Adopcion adopcion : all_adopciones) {
+            if (adopcion.isEnRefugio()) {
+                adopciones.add(adopcion);
+            }
+        }
 
         Refugio refugioCargado = refugioDao.obtener();
         if (refugioCargado != null) {
@@ -383,59 +415,14 @@ public class App {
         System.out.print("Raza: ");
         String raza = br.readLine();
 
-        int edad;
-        try {
-            System.out.print("Edad: ");
-            edad = Integer.parseInt(br.readLine());
-        } catch (NumberFormatException e) {
-            System.out.println("Error. Introduce una edad válida en números");
-            return;
-        } catch (IOException e) {
-            System.out.println("Error al leer la edad");
-            return;
-        }
-
-        System.out.print("Sexo (M | H): ");
-        Sexo sexo;
-        String teclado = br.readLine();
-        if (teclado.equalsIgnoreCase("M")) {
-            sexo = Sexo.MACHO;
-        } else if (teclado.equalsIgnoreCase("H")) {
-            sexo = Sexo.HEMBRA;
-        } else {
-            System.out.println("Elige una de las opciones disponibles");
-            return;
-        }
+        int edad = leerEdad();
+        Sexo sexo = leerSexo();
 
         System.out.print("Descripción: ");
         String descripcion = br.readLine();
 
-        Date fechaIngreso;
-        try {
-            SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
-            formato.setLenient(false);
-            System.out.print("Fecha ingreso (dd/mm/yyyy): ");
-            fechaIngreso = formato.parse(br.readLine());
-        } catch (ParseException e) {
-            System.out.println("Fecha no válida. Usa el formato dd/mm/yyyy.");
-            return;
-        }
-
-        System.out.print("Estado (Disponible | Reservado | Adoptado | Tratamiento): ");
-        EstadoAnimal estado;
-        String input = br.readLine();
-        if (input.equalsIgnoreCase("disponible")) {
-            estado = EstadoAnimal.DISPONIBLE;
-        } else if (input.equalsIgnoreCase("reservado")) {
-            estado = EstadoAnimal.RESERVADO;
-        } else if (input.equalsIgnoreCase("adoptado")) {
-            estado = EstadoAnimal.ADOPTADO;
-        } else if (input.equalsIgnoreCase("tratamiento")) {
-            estado = EstadoAnimal.EN_TRATAMIENTO;
-        } else {
-            System.out.println("Elige una de las opciones disponibles.");
-            return;
-        }
+        Date fechaIngreso = leerFecha("Fecha ingreso (dd/mm/yyyy): ");
+        EstadoAnimal estado = leerEstadoAnimal();
 
         Animal animal = new Animal(nombre, especie, raza, edad, sexo, descripcion, fechaIngreso, estado);
         animal.setId(animalDao.siguienteId());
@@ -474,12 +461,14 @@ public class App {
         }
 
         Animal aEliminar = animales.get(opcion);
+        if (!animalDao.marcarEliminado(aEliminar.getId())) {
+            System.out.println("No se ha podido ocultar el animal de la base de datos.");
+            return;
+        }
         aEliminar.setEnRefugio(false);
         animales.remove(aEliminar);
 
-        // BD
-        animalDao.eliminar(aEliminar.getId());
-        System.out.println("✓ Animal borrado.");
+        System.out.println("✓ Animal ocultado; se conserva en el historial.");
     }
 
     /**
@@ -518,48 +507,13 @@ public class App {
         System.out.print("Raza: ");
         String raza = br.readLine();
 
-        int edad;
-        try {
-            System.out.print("Edad: ");
-            edad = Integer.parseInt(br.readLine());
-        } catch (NumberFormatException e) {
-            System.out.println("Error. Introduce una edad válida en números");
-            return;
-        } catch (IOException e) {
-            System.out.println("Error al leer la edad");
-            return;
-        }
-
-        System.out.print("Sexo (M | H): ");
-        Sexo sexo;
-        String teclado = br.readLine();
-        if (teclado.equalsIgnoreCase("M")) {
-            sexo = Sexo.MACHO;
-        } else if (teclado.equalsIgnoreCase("H")) {
-            sexo = Sexo.HEMBRA;
-        } else {
-            System.out.println("Elige una de las opciones disponibles");
-            return;
-        }
+        int edad = leerEdad();
+        Sexo sexo = leerSexo();
 
         System.out.print("Descripción: ");
         String descripcion = br.readLine();
 
-        System.out.print("Estado (Disponible | Reservado | Adoptado | Tratamiento): ");
-        EstadoAnimal estado;
-        String input = br.readLine();
-        if (input.equalsIgnoreCase("disponible")) {
-            estado = EstadoAnimal.DISPONIBLE;
-        } else if (input.equalsIgnoreCase("reservado")) {
-            estado = EstadoAnimal.RESERVADO;
-        } else if (input.equalsIgnoreCase("adoptado")) {
-            estado = EstadoAnimal.ADOPTADO;
-        } else if (input.equalsIgnoreCase("tratamiento")) {
-            estado = EstadoAnimal.EN_TRATAMIENTO;
-        } else {
-            System.out.println("Elige una de las opciones disponibles.");
-            return;
-        }
+        EstadoAnimal estado = leerEstadoAnimal();
         // Sobreescribir
         Animal animal = animales.get(opcion);
 
@@ -572,7 +526,10 @@ public class App {
         animal.setEstado(estado);
 
         // BD
-        animalDao.actualizar(animal);
+        if (!animalDao.actualizar(animal)) {
+            System.out.println("No se ha podido guardar el animal modificado.");
+            return;
+        }
         System.out.println("✓ Animal modificado.");
     }
 
@@ -590,7 +547,7 @@ public class App {
 
         boolean encontrado = false;
         for (Animal animal : animales) {
-            if (animal.getNombre().equalsIgnoreCase(nombre)) {
+            if (esIgualIgnoreCase(animal.getNombre(), nombre)) {
                 System.out.println("- Animal encontrado -");
                 System.out.println("--> Nombre: " + animal.getNombre());
                 System.out.println("--> Especie: " + animal.getEspecie());
@@ -623,7 +580,7 @@ public class App {
 
         boolean encontrado = false;
         for (Animal animal : animales) {
-            if (animal.getEspecie().equalsIgnoreCase(especie)) {
+            if (esIgualIgnoreCase(animal.getEspecie(), especie)) {
                 System.out.println("- Animal encontrado -");
                 System.out.println("--> Nombre: " + animal.getNombre());
                 System.out.println("--> Especie: " + animal.getEspecie());
@@ -656,7 +613,7 @@ public class App {
 
         boolean encontrado = false;
         for (Animal animal : animales) {
-            if (animal.getRaza().equalsIgnoreCase(raza)) {
+            if (esIgualIgnoreCase(animal.getRaza(), raza)) {
                 System.out.println("- Animal encontrado -");
                 System.out.println("--> Nombre: " + animal.getNombre());
                 System.out.println("--> Especie: " + animal.getEspecie());
@@ -770,26 +727,23 @@ public class App {
         Animal animal = animales.get(opcion);
         // Nueva consulta
         System.out.println("------");
-        Date fecha = null;
-        try {
-            System.out.print("Fecha (dd/mm/yyyy): ");
-            fecha = new Date(br.readLine());
-        } catch (IOException e) {
-            System.out.println("Fecha no válida, sigue el formato del ejemplo");
-            return;
-        }
+        Date fecha = leerFecha("Fecha (dd/mm/yyyy): ");
         System.out.print("Descripción: ");
         String descripcion = br.readLine();
         System.out.print("Veterinario: ");
         String vet = br.readLine();
-        RegistroMedico reg;
-        try {
-            reg = new RegistroMedico(fecha, descripcion, vet);
-        } catch (Exception e) {
-            System.out.println("Error, no se ha podido crear el registro");
+        if (descripcion == null || vet == null) {
+            System.out.println("No se han podido leer los datos de la consulta.");
+            return;
+        }
+        RegistroMedico reg = new RegistroMedico(fecha, descripcion, vet);
+        if (!animalDao.anadirRegistroMedico(animal.getId(), reg)) {
+            System.out.println("No se ha podido guardar el registro médico.");
             return;
         }
         animal.getHistorialMedico().add(reg);
+        System.out.println("Registro médico guardado.");
+        animalDao.anadirRegistroMedico(animal.getId(), reg);
     }
 
     /**
@@ -874,16 +828,7 @@ public class App {
         System.out.print("Email: ");
         String email = br.readLine();
 
-        Date fechaRegistro;
-        try {
-            SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
-            formato.setLenient(false);
-            System.out.print("Fecha registro (dd/mm/yyyy): ");
-            fechaRegistro = formato.parse(br.readLine());
-        } catch (ParseException e) {
-            System.out.println("Fecha no válida. Usa el formato dd/mm/yyyy.");
-            return;
-        }
+        Date fechaRegistro = leerFecha("Fecha registro (dd/mm/yyyy): ");
         System.out.print("Preferencia: ");
         String pref = br.readLine();
 
@@ -925,12 +870,14 @@ public class App {
         }
 
         Adoptante aEliminar = adoptantes.get(opcion);
-        aEliminar.setEnRefugio(true);
+        if (!adoptanteDao.marcarEliminado(aEliminar.getId())) {
+            System.out.println("No se ha podido ocultar el adoptante de la base de datos.");
+            return;
+        }
+        aEliminar.setEnRefugio(false);
         adoptantes.remove(aEliminar);
 
-        // BD
-        adoptanteDao.eliminar(aEliminar.getId());
-        System.out.println("✓ Adoptante borrado.");
+        System.out.println("✓ Adoptante ocultado; se conserva en el historial.");
     }
 
     /**
@@ -990,7 +937,10 @@ public class App {
         adopt.setPreferencias(pref);
 
         // BD
-        adoptanteDao.actualizar(adopt);
+        if (!adoptanteDao.actualizar(adopt)) {
+            System.out.println("No se ha podido guardar el adoptante modificado.");
+            return;
+        }
         System.out.println("✓ Adoptante modificado.");
     }
 
@@ -1008,7 +958,7 @@ public class App {
 
         boolean encontrado = false;
         for (Adoptante adoptante : adoptantes) {
-            if (adoptante.getNombre().equalsIgnoreCase(nombre)) {
+            if (esIgualIgnoreCase(adoptante.getNombre(), nombre)) {
                 System.out.println("- Adoptante encontrado -");
                 System.out.println("--> DNI: " + adoptante.getDni());
                 System.out.println("--> Nombre: " + adoptante.getNombre());
@@ -1042,7 +992,7 @@ public class App {
 
         boolean encontrado = false;
         for (Adoptante adoptante : adoptantes) {
-            if (adoptante.getApellidos().equalsIgnoreCase(apellidos)) {
+            if (esIgualIgnoreCase(adoptante.getApellidos(), apellidos)) {
                 System.out.println("- Adoptante encontrado -");
                 System.out.println("--> DNI: " + adoptante.getDni());
                 System.out.println("--> Nombre: " + adoptante.getNombre());
@@ -1076,7 +1026,7 @@ public class App {
 
         boolean encontrado = false;
         for (Adoptante adoptante : adoptantes) {
-            if (adoptante.getDni().equalsIgnoreCase(dni)) {
+            if (esIgualIgnoreCase(adoptante.getDni(), dni)) {
                 System.out.println("- Adoptante encontrado -");
                 System.out.println("--> DNI: " + adoptante.getDni());
                 System.out.println("--> Nombre: " + adoptante.getNombre());
@@ -1119,13 +1069,20 @@ public class App {
             return;
         }
 
-        // Mostrar solicitudes + adopciones
-        List<Adopcion> susAdopciones = adoptantes.get(opcion).getAdopciones();
+        Adoptante adoptante = adoptantes.get(opcion);
+        List<Adopcion> susAdopciones = adopcionDao.buscarPorAdoptante(adoptante.getId());
+        if (susAdopciones.isEmpty()) {
+            System.out.println("De momento no hay adopciones.");
+            return;
+        }
+
         for (int i = 0; i < susAdopciones.size(); i++) {
-            if (susAdopciones.get(i).getEstado().toString().equals("APROBADA")) {
-                System.out.println(i + " - " + susAdopciones.get(i).getAnimal().getNombre() + " --> APROBADA");
+            Adopcion adopcion = susAdopciones.get(i);
+            String nombreAnimal = adopcion.getAnimal() == null ? "animal no disponible" : adopcion.getAnimal().getNombre();
+            if (adopcion.getEstado() == EstadoAdopcion.APROBADA) {
+                System.out.println(i + " - " + nombreAnimal + " --> APROBADA");
             } else {
-                System.out.println(i + " - " + susAdopciones.get(i).getAnimal().getNombre());
+                System.out.println(i + " - " + nombreAnimal);
             }
         }
     }
@@ -1195,6 +1152,15 @@ public class App {
         System.out.println("------");
         System.out.println("--- Alta adopción ---");
 
+        if (adoptantes.isEmpty()) {
+            System.out.println("No hay adoptantes disponibles para registrar una adopción.");
+            return;
+        }
+        if (animales.isEmpty()) {
+            System.out.println("No hay animales disponibles para registrar una adopción.");
+            return;
+        }
+
         System.out.println("Elige qué adoptante quiere tramitar adopción:");
         mostrarLista(adoptantes);
         System.out.print("--> Opción: ");
@@ -1235,23 +1201,30 @@ public class App {
         }
         Animal animal = animales.get(opc);
 
-        Date fecha;
-        try {
-            SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
-            formato.setLenient(false);
-            System.out.print("Fecha (dd/mm/yyyy): ");
-            fecha = formato.parse(br.readLine());
-        } catch (ParseException e) {
-            System.out.println("Fecha no válida. Usa el formato dd/mm/yyyy.");
-            return;
+        for (Adopcion existente : adopciones) {
+            if (existente.getEstado() == EstadoAdopcion.PENDIENTE
+                    && existente.getAnimal() != null
+                    && existente.getAdoptante() != null
+                    && existente.getAnimal().getId() == animal.getId()
+                    && existente.getAdoptante().getId() == adoptante.getId()) {
+                System.out.println("Ya existe una solicitud pendiente para este animal y adoptante.");
+                return;
+            }
         }
+
+        Date fecha = leerFecha("Fecha (dd/mm/yyyy): ");
 
         System.out.print("Observaciones: ");
         String observ = br.readLine();
+        if (observ == null) {
+            System.out.println("No se han podido leer las observaciones.");
+            return;
+        }
 
         Adopcion adopcion = new Adopcion(animal, adoptante, fecha, observ);
         adopcion.setId(adopcionDao.siguienteId());
 
+        adopcionDao.insertar(adopcion);
         adoptante.getAdopciones().add(adopcion);
         animal.getAdopciones().add(adopcion);
 
@@ -1290,15 +1263,20 @@ public class App {
         }
 
         Adopcion aEliminar = adopciones.get(opcion);
+        if (!adopcionDao.marcarEliminado(aEliminar.getId())) {
+            System.out.println("No se ha podido ocultar la adopción de la base de datos.");
+            return;
+        }
         aEliminar.setEnRefugio(false);
         adopciones.remove(aEliminar);
 
-        aEliminar.getAdoptante().getAdopciones().remove(aEliminar);
-        aEliminar.getAnimal().getAdopciones().remove(aEliminar);
-
-        // BD
-        adopcionDao.eliminar(aEliminar.getId());
-        System.out.println("✓ Adopcion borrada.");
+        if (aEliminar.getAdoptante() != null) {
+            aEliminar.getAdoptante().getAdopciones().remove(aEliminar);
+        }
+        if (aEliminar.getAnimal() != null) {
+            aEliminar.getAnimal().getAdopciones().remove(aEliminar);
+        }
+        System.out.println("✓ Adopción ocultada; se conserva en el historial.");
     }
 
     /**
@@ -1330,47 +1308,30 @@ public class App {
         }
 
         // Nuevos valores
-        Date fechaSolic;
-        try {
-            SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
-            formato.setLenient(false);
-            System.out.print("Fecha solicitud (dd/mm/yyyy): ");
-            fechaSolic = formato.parse(br.readLine());
-        } catch (ParseException e) {
-            System.out.println("Fecha de solicitud no válida. Usa el formato dd/mm/yyyy.");
-            return;
-        }
+        Date fechaSolic = leerFecha("Fecha solicitud (dd/mm/yyyy): ");
 
         Date fechaResol = null;
-        System.out.print("Fecha resolución (dd/mm/yyyy, vacío si no hay): ");
-        String entradaFechaResolucion = br.readLine();
-        if (!entradaFechaResolucion.trim().isEmpty()) {
+        while (true) {
+            System.out.print("Fecha resolución (dd/mm/yyyy, vacío si no hay): ");
+            String entradaFechaResolucion = br.readLine();
+            if (entradaFechaResolucion == null) {
+                throw new IOException("No se ha podido leer la fecha de resolución.");
+            }
+            if (entradaFechaResolucion.trim().isEmpty()) {
+                break;
+            }
             try {
-                SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
-                formato.setLenient(false);
-                fechaResol = formato.parse(entradaFechaResolucion);
+                fechaResol = parsearFecha(entradaFechaResolucion);
+                break;
             } catch (ParseException e) {
                 System.out.println("Fecha de resolución no válida. Usa el formato dd/mm/yyyy.");
-                return;
             }
         }
 
         System.out.print("Observaciones: ");
         String observ = br.readLine();
 
-        System.out.print("Estado (Pendiente | Aprobada | Rechazada): ");
-        EstadoAdopcion estado;
-        String input = br.readLine();
-        if (input.equalsIgnoreCase("pendiente")) {
-            estado = EstadoAdopcion.PENDIENTE;
-        } else if (input.equalsIgnoreCase("aprobada")) {
-            estado = EstadoAdopcion.APROBADA;
-        } else if (input.equalsIgnoreCase("rechazada")) {
-            estado = EstadoAdopcion.RECHAZADA;
-        } else {
-            System.out.println("Elige una de las opciones disponibles.");
-            return;
-        }
+        EstadoAdopcion estado = leerEstadoAdopcion();
 
         // Sobreescribir
         Adopcion adopc = adopciones.get(opcion);
@@ -1381,7 +1342,10 @@ public class App {
         adopc.setEstado(estado);
 
         // BD
-        adopcionDao.actualizar(adopc);
+        if (!adopcionDao.actualizar(adopc)) {
+            System.out.println("No se ha podido guardar la adopción modificada.");
+            return;
+        }
         System.out.println("✓ Adopcion modificada.");
     }
 
@@ -1400,7 +1364,8 @@ public class App {
         boolean encontrada = false;
         List<Adopcion> encontradas = new ArrayList<>();
         for (Adopcion adopc : adopciones) {
-            if (adopc.getAnimal().getNombre().equalsIgnoreCase(animalNombre)) {
+            if (adopc.getAnimal() != null
+                    && esIgualIgnoreCase(adopc.getAnimal().getNombre(), animalNombre)) {
                 encontradas.add(adopc);
                 encontrada = true;
             }
@@ -1433,7 +1398,8 @@ public class App {
         boolean encontrada = false;
         List<Adopcion> encontradas = new ArrayList<>();
         for (Adopcion adopc : adopciones) {
-            if (adopc.getAdoptante().getNombre().equalsIgnoreCase(adoptanteNombre)) {
+            if (adopc.getAdoptante() != null
+                    && esIgualIgnoreCase(adopc.getAdoptante().getNombre(), adoptanteNombre)) {
                 encontradas.add(adopc);
                 encontrada = true;
             }
@@ -1477,21 +1443,16 @@ public class App {
         mostrarLista(adopciones.get(opcion).getSeguimiento());
 
         // Nuevo seguimiento
-        Date fecha;
-        try {
-            SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
-            formato.setLenient(false);
-            System.out.print("Fecha (dd/mm/yyyy): ");
-            fecha = formato.parse(br.readLine());
-        } catch (ParseException | IOException e) {
-            System.out.println("Fecha no válida. Usa el formato dd/mm/yyyy.");
-            return;
-        }
+        Date fecha = leerFecha("Fecha (dd/mm/yyyy): ");
 
         System.out.print("Comentario: ");
         String comentario = br.readLine();
 
         Seguimiento seguimiento = new Seguimiento(fecha, comentario, adopciones.get(opcion));
+        if (!adopcionDao.anadirSeguimiento(adopciones.get(opcion).getId(), seguimiento)) {
+            System.out.println("No se ha podido guardar el seguimiento.");
+            return;
+        }
         adopciones.get(opcion).getSeguimiento().add(seguimiento);
 
         System.out.println("Nuevo seguimiento añadido");
@@ -1620,5 +1581,101 @@ public class App {
         for (int i = 0; i < lista.size(); i++) {
             System.out.println(i + " - " + lista.get(i));
         }
+    }
+
+    private static int leerEdad() throws IOException {
+        while (true) {
+            System.out.print("Edad: ");
+            String entrada = br.readLine();
+            if (entrada == null) {
+                throw new IOException("No se ha podido leer la edad.");
+            }
+            try {
+                int edad = Integer.parseInt(entrada);
+                if (edad < 0) {
+                    System.out.println("Error. La edad no puede ser negativa.");
+                    continue;
+                }
+                return edad;
+            } catch (NumberFormatException e) {
+                System.out.println("Error. Introduce una edad válida en números.");
+            }
+        }
+    }
+
+    private static Sexo leerSexo() throws IOException {
+        while (true) {
+            System.out.print("Sexo (M | H): ");
+            String entrada = br.readLine();
+            if (entrada == null) {
+                throw new IOException("No se ha podido leer el sexo.");
+            }
+            if (esIgualIgnoreCase(entrada, "M")) {
+                return Sexo.MACHO;
+            }
+            if (esIgualIgnoreCase(entrada, "H")) {
+                return Sexo.HEMBRA;
+            }
+            System.out.println("Sexo no válido. Introduce M o H.");
+        }
+    }
+
+    private static Date leerFecha(String mensaje) throws IOException {
+        while (true) {
+            System.out.print(mensaje);
+            String entrada = br.readLine();
+            if (entrada == null) {
+                throw new IOException("No se ha podido leer la fecha.");
+            }
+            try {
+                return parsearFecha(entrada);
+            } catch (ParseException e) {
+                System.out.println("Fecha no válida. Usa el formato dd/mm/yyyy.");
+            }
+        }
+    }
+
+    private static Date parsearFecha(String entrada) throws ParseException {
+        SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
+        formato.setLenient(false);
+        ParsePosition posicion = new ParsePosition(0);
+        Date fecha = formato.parse(entrada, posicion);
+        if (fecha == null || posicion.getIndex() != entrada.length()) {
+            throw new ParseException("Fecha no válida.", Math.max(posicion.getErrorIndex(), posicion.getIndex()));
+        }
+        return fecha;
+    }
+
+    private static EstadoAnimal leerEstadoAnimal() throws IOException {
+        while (true) {
+            System.out.print("Estado (Disponible | Reservado | Adoptado | Tratamiento): ");
+            String entrada = br.readLine();
+            if (entrada == null) {
+                throw new IOException("No se ha podido leer el estado del animal.");
+            }
+            if (esIgualIgnoreCase(entrada, "disponible")) return EstadoAnimal.DISPONIBLE;
+            if (esIgualIgnoreCase(entrada, "reservado")) return EstadoAnimal.RESERVADO;
+            if (esIgualIgnoreCase(entrada, "adoptado")) return EstadoAnimal.ADOPTADO;
+            if (esIgualIgnoreCase(entrada, "tratamiento")) return EstadoAnimal.EN_TRATAMIENTO;
+            System.out.println("Estado no válido. Elige Disponible, Reservado, Adoptado o Tratamiento.");
+        }
+    }
+
+    private static EstadoAdopcion leerEstadoAdopcion() throws IOException {
+        while (true) {
+            System.out.print("Estado (Pendiente | Aprobada | Rechazada): ");
+            String entrada = br.readLine();
+            if (entrada == null) {
+                throw new IOException("No se ha podido leer el estado de la adopción.");
+            }
+            if (esIgualIgnoreCase(entrada, "pendiente")) return EstadoAdopcion.PENDIENTE;
+            if (esIgualIgnoreCase(entrada, "aprobada")) return EstadoAdopcion.APROBADA;
+            if (esIgualIgnoreCase(entrada, "rechazada")) return EstadoAdopcion.RECHAZADA;
+            System.out.println("Estado no válido. Elige Pendiente, Aprobada o Rechazada.");
+        }
+    }
+
+    private static boolean esIgualIgnoreCase(String valor, String esperado) {
+        return valor != null && esperado != null && valor.equalsIgnoreCase(esperado);
     }
 }

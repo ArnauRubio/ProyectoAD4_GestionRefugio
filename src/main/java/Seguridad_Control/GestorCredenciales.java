@@ -30,9 +30,6 @@ public class GestorCredenciales {
     private static final String CARPETA = "Seguridad_Controles";
     private static final String FICHERO = CARPETA + File.separator + "credenciales.dat";
 
-    private static final String USUARIO_INICIAL = "admin";
-    private static final String CLAVE_INICIAL = "12345Abcde";
-
     private static final String ALGORITMO = "PBKDF2WithHmacSHA256";
     private static final int ITERACIONES = 600000;     // las del ejemplo del tema
     private static final int LONGITUD_HASH = 256;      // bits -> 32 bytes
@@ -75,10 +72,7 @@ public class GestorCredenciales {
     public static boolean esContrasenaValida(char[] contrasena) {
         if (contrasena == null) return false;
         String texto = new String(contrasena);
-        return PATRON_LONGITUD.matcher(texto).matches()
-                && PATRON_MAYUSCULA.matcher(texto).find()
-                && PATRON_MINUSCULA.matcher(texto).find()
-                && PATRON_NUMERO.matcher(texto).find();
+        return PATRON_LONGITUD.matcher(texto).matches() && PATRON_MAYUSCULA.matcher(texto).find() && PATRON_MINUSCULA.matcher(texto).find() && PATRON_NUMERO.matcher(texto).find();
     }
 
     // ======================= OPERACIONES PÚBLICAS =======================
@@ -94,7 +88,6 @@ public class GestorCredenciales {
         }
         new File(CARPETA).mkdirs();
         List<Credencial> lista = new ArrayList<>();
-        lista.add(nuevaCredencial(USUARIO_INICIAL, CLAVE_INICIAL.toCharArray()));
         escribirTodas(lista);
         return true;
     }

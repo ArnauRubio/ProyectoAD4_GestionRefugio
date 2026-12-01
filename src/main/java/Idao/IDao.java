@@ -9,16 +9,12 @@ public interface IDao<T, K> {
 
     T buscarPorId(K id);
 
-    /**
-     * Devuelve los documentos NO marcados como eliminados.
-     */
+    /** Devuelve todos los documentos, incluidos los marcados como eliminados. */
     List<T> listarTodos();
 
     boolean actualizar(T objeto);
 
-    /**
-     * Borrado físico: el documento desaparece de la colección.
-     */
+    /** Marca como eliminado el documento sin borrarlo de la colección. */
     boolean eliminar(K id);
 
     /**
