@@ -206,6 +206,7 @@ public class App {
             Arrays.fill(confirmacion, '\0');
         }
     }
+
     private static void cambiarContrasena(String usuarioSesion) throws IOException, GeneralSecurityException {
         char[] contrasenaActual = leerContrasena("Contraseña actual: ");
         try {
@@ -1127,7 +1128,6 @@ public class App {
                 System.out.println(i + " - " + susAdopciones.get(i).getAnimal().getNombre());
             }
         }
-
     }
 
     /**
@@ -1453,7 +1453,7 @@ public class App {
 
     public static void nuevoSeguimiento() throws IOException {
         System.out.println("------");
-        System.out.println("--- Editar adopción ---");
+        System.out.println("--- Nuevo seguimiento ---");
 
         // Se muestra lista de adopciones y eligen una
         mostrarLista(adopciones);
@@ -1502,7 +1502,7 @@ public class App {
         do {
             System.out.println("------");
             System.out.print("=== Menú del Refugio ===\n" +
-                    "\t1)Informacion general\n" +
+                    "\t1) Información general\n" +
                     "\t2) Datos de contacto\n" +
                     "\t3) Modificar datos\n" +
                     "\t4) Historial de afiliados\n" +
@@ -1589,17 +1589,16 @@ public class App {
     public static void historialAfiliados() throws IOException {
         System.out.println("Hemos tenido en total " + all_adoptantes.size() + " afiliados");
         System.out.println("---** Estos son todos los afiliados que hemos tenido **---");
-        for (Adoptante a : adoptantes) {
-            System.out.println(a.getNombre());
-            System.out.println(a.getApellidos());
+        for (Adoptante a : all_adoptantes) {
+            System.out.println(a.getNombre() + " " + a.getApellidos());
         }
     }
 
     public static void historialAnimales() throws IOException {
         System.out.println("Hemos tenido en total " + all_animales.size() + " animales");
         System.out.println("---** Estos son todos los animales que hemos albergado **---");
-        for (Animal a : animales) {
-            System.out.println(a.getNombre() + a.getEspecie() + a.getRaza());
+        for (Animal a : all_animales) {
+            System.out.println(a.getNombre() + " --> " + a.getEspecie() + " | " + a.getRaza());
         }
     }
 
