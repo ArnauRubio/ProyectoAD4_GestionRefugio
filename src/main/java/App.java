@@ -145,10 +145,6 @@ public class App {
     }
 
     private static String iniciarSesion() throws IOException, GeneralSecurityException {
-        if (GestorCredenciales.crearUsuarioInicialSiNoExiste()) {
-            System.out.println("Se ha creado el usuario de control: admin / 12345Abcde.");
-            System.out.println("Cambia esta contraseña desde la opción 7 del menú.");
-        }
 
         int intentosFallidos = 0;
         while (true) {
@@ -301,7 +297,21 @@ public class App {
         Refugio refugioCargado = refugioDao.obtener();
         if (refugioCargado != null) {
             refugio = refugioCargado;
+        }else{
+            refugio.setNombre("Crossing Animals");
+            refugio.setCif("0506");
+            try {
+                refugio.setFechaApertura(parsearFecha("21/05/1967"));
+            } catch (ParseException e) {
+                throw new IllegalStateException("La fecha de apertura predeterminada no es válida.", e);
+            }
+            refugio.setDireccion("Av Sotomayor 69");
+            refugio.setTelefono("274283456");
+            refugio.setEmail("crossingAnimals@gmail.org");
+
         }
+
+
     }
 
     public static void exportadorJSON() throws IOException {
@@ -743,7 +753,6 @@ public class App {
         }
         animal.getHistorialMedico().add(reg);
         System.out.println("Registro médico guardado.");
-        animalDao.anadirRegistroMedico(animal.getId(), reg);
     }
 
     /**
@@ -1224,7 +1233,6 @@ public class App {
         Adopcion adopcion = new Adopcion(animal, adoptante, fecha, observ);
         adopcion.setId(adopcionDao.siguienteId());
 
-        adopcionDao.insertar(adopcion);
         adoptante.getAdopciones().add(adopcion);
         animal.getAdopciones().add(adopcion);
 
@@ -1512,9 +1520,9 @@ public class App {
     public static void informacionGeneral() throws IOException {
         System.out.println("---**********************---");
         System.out.println("--- Bienvenido al Refugio " + refugio.getNombre() + "  ---");
-        System.out.println("En este lugar, abierto en " + refugio.getFechaApertura() + " nos tomamos muy en serio las animaladas, tanto que asi \n" +
+        System.out.println("En este lugar, abierto en " + refugio.getFechaApertura() + " nos tomamos muy en serio las animaladas, tanto asi \n" +
                 " que damos la bienvenida con brazos abiertos a todos los animales que te puedas imaginar. \n" +
-                "Desde animales abandonados, exoticos o simplemente que ya no pueden ser cuidados por sus anteriores dueños \n" +
+                "Desde animales chorizo abandonados, exoticos o simplemente que ya no pueden ser cuidados por sus anteriores dueños \n" +
                 "tienen aqui su nuevo y calido hogar. \n" +
                 "Por ello ven a disfrutar de ellos en " + refugio.getDireccion());
         System.out.println("---**********************---");

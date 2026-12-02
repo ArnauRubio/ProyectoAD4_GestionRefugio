@@ -126,7 +126,7 @@ public class Adoptante {
 
     @Override
     public String toString() {
-        return "[" + id + "] " + dni + " | " + nombre + " " + apellidos + " | tel: " + telefono + " | " + email
+        return  dni + " | " + nombre + " " + apellidos + " | tel: " + telefono + " | " + email
                 + (!enRefugio ? " (ELIMINADO)" : "")
                 + "\n      Dirección: " + direccion
                 + "\n      Registro: " + fechaRegistro + " | Preferencias: " + preferencias;

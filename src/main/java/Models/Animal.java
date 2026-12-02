@@ -135,7 +135,7 @@ public class Animal {
 
     @Override
     public String toString() {
-        return "[" + id + "] " + nombre + " | " + especie + " - " + raza + " | " + edad + " años | "
+        return nombre + " | " + especie + " - " + raza + " | " + edad + " años | "
                 + sexo + " | ingreso: " + fechaIngreso + " | estado: " + estado
                 + (!enRefugio ? " (ELIMINADO)" : "")
                 + "\n      " + descripcion;

@@ -102,7 +102,7 @@ public class Adopcion {
 
     @Override
     public String toString() {
-        return "[" + id + "] animal: " + animal + " | adoptante: " + adoptante
+        return " animal: " + animal + " | adoptante: " + adoptante
                 + " | solicitud: " + fechaSolicitud
                 + " | resolución: " + (fechaResolucion == null ? "-" : fechaResolucion)
                 + " | estado: " + estado + (!enRefugio ? " (ELIMINADA)" : "")
