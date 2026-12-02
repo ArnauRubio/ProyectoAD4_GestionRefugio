@@ -2,17 +2,19 @@ package Models;
 
 import java.util.Date;
 
+/** Datos generales y de contacto del refugio. */
 public class Refugio {
-    private String nombre;           // razón social
+    private String nombre;
     private String cif;
-    private Date fechaApertura;    // aaaa-mm-dd
-    private String direccion;     // documento embebido
+    private Date fechaApertura;
+    private String direccion;
     private String telefono;
     private String email;
 
     public Refugio() {
     }
 
+    /** Crea el refugio con sus datos generales y de contacto. */
     public Refugio(String nombre, String cif, Date fechaApertura, String direccion,
                    String telefono, String email) {
         this.nombre = nombre;

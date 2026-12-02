@@ -4,13 +4,17 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+/**
+ * Solicitud de adopción asociada a un animal y a un adoptante.
+ * Las referencias se guardan por identificador y la baja es lógica.
+ */
 public class Adopcion {
 
-    private int id;                    // se guarda como _id
-    private Animal animal;              // referencia a animales._id
-    private Adoptante adoptante;       // referencia a adoptantes._id
-    private Date fechaSolicitud;     // aaaa-mm-dd
-    private Date fechaResolucion;    // puede ser null
+    private int id;
+    private Animal animal;
+    private Adoptante adoptante;
+    private Date fechaSolicitud;
+    private Date fechaResolucion;
     private EstadoAdopcion estado;
     private String observaciones;
     private List<Seguimiento> seguimiento = new ArrayList<>();
@@ -19,6 +23,9 @@ public class Adopcion {
     public Adopcion() {
     }
 
+    /**
+     * Crea una solicitud pendiente y activa.
+     */
     public Adopcion(Animal animal, Adoptante adoptante, Date fechaSolicitud, String observaciones) {
         this.animal = animal;
         this.adoptante = adoptante;

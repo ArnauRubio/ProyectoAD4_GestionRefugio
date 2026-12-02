@@ -8,9 +8,13 @@ import java.io.*;
 import java.util.List;
 import java.util.Map;
 
+/** Exporta documentos MongoDB a ficheros JSON y XML. */
 public class JSON_XMLexporters {
     private static final String CARPETA = "exportaciones";
 
+    /**
+     * Pide el formato de exportación y guarda los documentos en la carpeta común.
+     */
     public static void exportar(List<Document> documentos, String nombreFichero, String raiz, String elemento) throws IOException {
         BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
         String ruta = CARPETA + File.separator + nombreFichero;
@@ -42,8 +46,8 @@ public class JSON_XMLexporters {
         }
     }
 
+    /** Escribe los documentos en un fichero JSON legible. */
     public static void exportarJson(List<Document> documentos, String fichero) throws IOException {
-        // indent(true) -> JSON bonito con saltos de línea
         JsonWriterSettings ajustes = JsonWriterSettings.builder().outputMode(JsonMode.RELAXED).indent(true).build();
 
         try (PrintWriter pw = new PrintWriter(new FileWriter(fichero))) {
@@ -62,6 +66,7 @@ public class JSON_XMLexporters {
         }
     }
 
+    /** Escribe los documentos como elementos de una raíz XML. */
     public static void exportarXml(List<Document> documentos, String raiz, String elemento, String fichero)
             throws IOException {
         StringBuilder sb = new StringBuilder();
@@ -81,8 +86,7 @@ public class JSON_XMLexporters {
     }
 
     /**
-     * Escribe una etiqueta. Es RECURSIVO: si el valor es un subdocumento o una lista,
-     * se vuelve a llamar para cada campo/elemento de dentro.
+     * Escribe una etiqueta XML y procesa de forma recursiva los documentos y las listas.
      */
     private static void escribirValor(StringBuilder sb, String etiqueta, Object valor, int nivel) {
         StringBuilder sangriaBuilder = new StringBuilder();
@@ -113,9 +117,7 @@ public class JSON_XMLexporters {
         }
     }
 
-    /**
-     * Sustituye los caracteres que no se pueden poner tal cual en XML.
-     */
+    /** Escapa los caracteres reservados de XML en un valor de texto. */
     private static String escapar(String texto) {
         return texto.replace("&", "&amp;")
                 .replace("<", "&lt;")

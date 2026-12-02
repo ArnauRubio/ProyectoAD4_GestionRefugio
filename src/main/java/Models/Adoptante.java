@@ -4,22 +4,27 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+/**
+ * Persona inscrita como adoptante, con sus datos de contacto y adopciones.
+ * Las bajas se conservan mediante el indicador {@code enRefugio}.
+ */
 public class Adoptante {
     private int id;
-    private String dni;              // se guarda como _id
+    private String dni;
     private String nombre;
     private String apellidos;
     private String telefono;
-    private String direccion;     // documento embebido
+    private String direccion;
     private String email;
-    private Date fechaRegistro;    // aaaa-mm-dd
-    private String preferencias;  // array de textos
+    private Date fechaRegistro;
+    private String preferencias;
     private boolean enRefugio;
     private List<Adopcion> adopciones = new ArrayList<>();
 
     public Adoptante() {
     }
 
+    /** Crea un adoptante activo con los datos indicados. */
     public Adoptante(String dni, String nombre, String apellidos, String telefono,
                      String direccion, String email, Date fechaRegistro, String preferencias) {
         this.dni = dni;

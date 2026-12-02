@@ -11,6 +11,10 @@ import org.bson.conversions.Bson;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Implementa las operaciones comunes de acceso a datos.
+ * Las clases concretas definen cómo convertir sus entidades a documentos.
+ */
 public class Dao<T, K> implements IDao<T, K> {
     protected final MongoCollection<Document> coleccion;
 
@@ -18,49 +22,51 @@ public class Dao<T, K> implements IDao<T, K> {
         coleccion = GestionDao.getInstancia().getBaseDatos().getCollection(nombreColeccion);
     }
 
-    // ---------- Lo que tiene que hacer cada hija ----------
-
     /**
-     * Objeto Java -> documento de MongoDB.
+     * Convierte una entidad en un documento de MongoDB.
+     * Las subclases deben proporcionar la conversión.
      */
     protected Document aDocumento(T objeto) {
         return null;
     }
 
     /**
-     * Documento de MongoDB -> objeto Java.
+     * Convierte un documento de MongoDB en una entidad.
+     * Las subclases deben proporcionar la conversión.
      */
     protected T aObjeto(Document doc) {
         return null;
     }
 
     /**
-     * Devuelve el _id del objeto.
+     * Devuelve el identificador que se usa como {@code _id}.
+     * Las subclases deben proporcionar el identificador.
      */
     protected K getId(T objeto) {
         return null;
     }
 
     /**
-     * Orden de los listados. Por defecto por _id; una hija puede cambiarlo (@Override).
+     * Define el orden de los resultados; por defecto, por {@code _id}.
      */
     protected Bson orden() {
         return Sorts.ascending("_id");
     }
 
-    // ---------- CRUD común ----------
-
+    /** Inserta la entidad convertida a documento en la colección. */
     @Override
     public void insertar(T objeto) {
         coleccion.insertOne(aDocumento(objeto));
     }
 
+    /** Busca por identificador y devuelve {@code null} si no hay coincidencias. */
     @Override
     public T buscarPorId(K id) {
         Document d = coleccion.find(Filters.eq("_id", id)).first();
         return d == null ? null : aObjeto(d);
     }
 
+    /** Devuelve todos los documentos, incluidos los marcados como eliminados. */
     @Override
     public List<T> listarTodos() {
         return buscar(new Document());
@@ -68,16 +74,17 @@ public class Dao<T, K> implements IDao<T, K> {
 
     @Override
     public boolean actualizar(T objeto) {
-        // replaceOne sustituye el documento entero por el nuevo
         return coleccion.replaceOne(Filters.eq("_id", getId(objeto)), aDocumento(objeto))
                 .getMatchedCount() > 0;
     }
 
+    /** Marca como eliminado el documento sin borrarlo físicamente. */
     @Override
     public boolean eliminar(K id) {
         return marcarEliminado(id);
     }
 
+    /** Devuelve los documentos de la colección ordenados para exportarlos. */
     @Override
     public boolean marcarEliminado(K id) {
         return coleccion.updateOne(Filters.eq("_id", id), Updates.set("eliminado", true))
@@ -89,10 +96,8 @@ public class Dao<T, K> implements IDao<T, K> {
         return coleccion.find().sort(orden()).into(new ArrayList<>());
     }
 
-    // ---------- Ayudas para las hijas ----------
-
     /**
-     * Ejecuta un filtro y convierte el resultado en lista de objetos.
+     * Ejecuta un filtro, ordena los resultados y los convierte en entidades.
      */
     protected List<T> buscar(Bson filtro) {
         List<T> lista = new ArrayList<>();
@@ -103,7 +108,7 @@ public class Dao<T, K> implements IDao<T, K> {
     }
 
     /**
-     * Siguiente _id numérico libre (el mayor + 1). Lo usan animales y adopciones.
+     * Calcula el siguiente identificador numérico a partir del mayor existente.
      */
     public int siguienteId() {
         Document ultimo = coleccion.find().sort(Sorts.descending("_id")).first();
@@ -111,9 +116,7 @@ public class Dao<T, K> implements IDao<T, K> {
     }
 
     /**
-     * Lee un número entero de un documento.
-     * Si los datos se insertaron desde mongosh o Compass, a veces se guardan como
-     * double (5.0) en lugar de int (5); así funciona en los dos casos.
+     * Lee un campo numérico como entero, incluso si MongoDB lo devolvió como decimal.
      */
     protected static int leerEntero(Document doc, String campo) {
         Object valor = doc.get(campo);

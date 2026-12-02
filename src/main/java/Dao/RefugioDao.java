@@ -7,14 +7,16 @@ import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.ReplaceOptions;
 import org.bson.Document;
 
+/** Acceso a los datos del único refugio registrado. */
 public class RefugioDao implements IRefugioDao {
-    private static final int ID_REFUGIO = 1;   // solo hay un documento
+    private static final int ID_REFUGIO = 1;
     private final MongoCollection<Document> coleccion;
 
     public RefugioDao() {
         coleccion = GestionDao.getInstancia().getBaseDatos().getCollection("refugio");
     }
 
+    /** Carga los datos del refugio o devuelve {@code null} si aún no existen. */
     @Override
     public Refugio obtener() {
         Document d = coleccion.find(Filters.eq("_id", ID_REFUGIO)).first();
@@ -31,6 +33,7 @@ public class RefugioDao implements IRefugioDao {
         return r;
     }
 
+    /** Inserta o reemplaza el documento fijo del refugio. */
     @Override
     public void guardar(Refugio r) {
         Document d = new Document("_id", ID_REFUGIO)
@@ -40,7 +43,6 @@ public class RefugioDao implements IRefugioDao {
                 .append("direccion", r.getDireccion())
                 .append("telefono", r.getTelefono())
                 .append("email", r.getEmail());
-        // upsert(true): si no existe lo inserta, si existe lo reemplaza
         coleccion.replaceOne(Filters.eq("_id", ID_REFUGIO), d, new ReplaceOptions().upsert(true));
     }
 }

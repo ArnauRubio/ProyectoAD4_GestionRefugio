@@ -4,23 +4,28 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+/**
+ * Animal registrado en el refugio, con su historial médico y de adopciones.
+ * Las bajas se representan con el indicador {@code enRefugio}.
+ */
 public class Animal {
-    private int id;                 // se guarda como _id
+    private int id;
     private String nombre;
     private String especie;
     private String raza;
     private int edad;
     private Sexo sexo;
     private String descripcion;
-    private Date fechaIngreso;    // aaaa-mm-dd
+    private Date fechaIngreso;
     private EstadoAnimal estado;
     private List<RegistroMedico> historialMedico = new ArrayList<>();
-    private boolean enRefugio;      // borrado lógico
+    private boolean enRefugio;
     private List<Adopcion> adopciones = new ArrayList<>();
 
     public Animal() {
     }
 
+    /** Crea un animal activo con los datos indicados. */
     public Animal(String nombre, String especie, String raza, int edad, Sexo sexo,
                   String descripcion, Date fechaIngreso, EstadoAnimal estado) {
         this.nombre = nombre;

@@ -10,12 +10,11 @@ import org.bson.conversions.Bson;
 
 import java.util.ArrayList;
 
+/** Acceso a datos de adoptantes. */
 public class AdoptanteDao extends Dao<Adoptante, Integer> implements IAdoptanteDao {
     public AdoptanteDao() {
         super("adoptantes");
     }
-
-    // ---------- Conversión Adoptante <-> Document ----------
 
     @Override
     protected Document aDocumento(Adoptante a) {
@@ -53,21 +52,19 @@ public class AdoptanteDao extends Dao<Adoptante, Integer> implements IAdoptanteD
         return a.getId();
     }
 
-    /**
-     * Los adoptantes se listan por apellidos en vez de por _id.
-     */
+    /** Ordena los adoptantes por apellidos y después por nombre. */
     @Override
     protected Bson orden() {
         return Sorts.ascending("apellidos", "nombre");
     }
 
-    // ---------- Específicos ----------
-
+    /** Busca un adoptante por DNI o devuelve {@code null} si no existe. */
     public Adoptante buscarPorDni(String dni) {
         Document d = coleccion.find(Filters.eq("dni", dni)).first();
         return d == null ? null : aObjeto(d);
     }
 
+    /** Añade una preferencia al adoptante sin duplicarla. */
     @Override
     public boolean anadirPreferencia(int idAdoptante, String preferencia) {
         return coleccion.updateOne(Filters.eq("_id", idAdoptante), Updates.addToSet("preferencias", preferencia))

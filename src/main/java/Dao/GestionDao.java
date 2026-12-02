@@ -10,16 +10,16 @@ import org.bson.Document;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Coordina el acceso a la conexión y a los metadatos de MongoDB. */
 public class GestionDao implements IGestionDao {
 
-    private static GestionDao instancia;   // el único objeto
+    private static GestionDao instancia;
 
-    // Constructor privado: nadie puede hacer "new GestionDao()" desde fuera
     private GestionDao() {
     }
 
     /**
-     * Devuelve el único GestionDao. La primera vez lo crea (abre la conexión).
+     * Devuelve la instancia compartida y la crea cuando aún no existe.
      */
     public static GestionDao getInstancia() {
         if (instancia == null) {
@@ -28,24 +28,19 @@ public class GestionDao implements IGestionDao {
         return instancia;
     }
 
-    // ======================= CONEXIÓN =======================
-
+    /** Devuelve la base de datos asociada a la conexión actual. */
     @Override
     public MongoDatabase getBaseDatos() {
         return ConexionBD.getInstancia().getBaseDatos();
     }
 
-    /**
-     * Hace un "ping" al servidor para saber si está arrancado.
-     */
+    /** Comprueba si el servidor MongoDB responde. */
     @Override
     public boolean comprobarConexion() {
         return ConexionBD.getInstancia().comprobarConexion();
     }
 
-    /**
-     * Crea los índices (si ya existen, MongoDB no hace nada).
-     */
+    /** Crea los índices usados para ordenar y consultar los datos. */
     @Override
     public void crearIndices() {
         MongoDatabase baseDatos = getBaseDatos();
@@ -58,21 +53,17 @@ public class GestionDao implements IGestionDao {
         baseDatos.getCollection("adopciones").createIndex(Indexes.descending("fechaSolicitud"));
     }
 
-    /**
-     * Cierra la conexión al salir del programa.
-     */
+    /** Cierra la conexión y permite crear una nueva instancia más adelante. */
     @Override
     public void cerrar() {
         ConexionBD.getInstancia().cerrar();
         instancia = null;
     }
 
-    // ======================= METADATOS =======================
-
+    /** Recopila estadísticas generales de la base de datos. */
     @Override
     public Document infoBaseDatos() {
         MongoDatabase baseDatos = getBaseDatos();
-        // dbStats es un comando de MongoDB que devuelve estadísticas de la BD
         Document stats = baseDatos.runCommand(new Document("dbStats", 1));
         List<String> colecciones = baseDatos.listCollectionNames().into(new ArrayList<>());
 
@@ -84,6 +75,7 @@ public class GestionDao implements IGestionDao {
                 .append("tamanoDatosBytes", stats.get("dataSize"));
     }
 
+    /** Recopila el número de documentos y los nombres de índices por colección. */
     @Override
     public List<Document> infoColecciones() {
         MongoDatabase baseDatos = getBaseDatos();
@@ -102,13 +94,13 @@ public class GestionDao implements IGestionDao {
         return lista;
     }
 
+    /** Recopila los campos, el tipo y la unicidad de los índices existentes. */
     @Override
     public List<Document> infoIndices() {
         MongoDatabase baseDatos = getBaseDatos();
         List<Document> lista = new ArrayList<>();
         for (String nombre : baseDatos.listCollectionNames()) {
             for (Document indice : baseDatos.getCollection(nombre).listIndexes()) {
-                // "key" es algo como { "especie": 1 } o { "apellidos": 1, "nombre": 1 }
                 Document claves = indice.get("key", Document.class);
                 List<String> campos = new ArrayList<>(claves.keySet());
 
@@ -123,7 +115,7 @@ public class GestionDao implements IGestionDao {
     }
 
     /**
-     * Traduce los valores del índice (1, -1, "text"...) a un texto legible.
+     * Traduce la definición del índice a una descripción legible.
      */
     private String tipoIndice(Document claves) {
         String tipo = claves.size() > 1 ? "compuesto " : "simple ";
@@ -131,7 +123,7 @@ public class GestionDao implements IGestionDao {
         if (valor instanceof Number) {
             tipo += ((Number) valor).intValue() == 1 ? "ascendente" : "descendente";
         } else {
-            tipo += String.valueOf(valor);   // text, hashed...
+            tipo += String.valueOf(valor);
         }
         return tipo;
     }

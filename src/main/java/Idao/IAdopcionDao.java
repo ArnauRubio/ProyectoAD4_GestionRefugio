@@ -7,26 +7,20 @@ import Models.Seguimiento;
 import java.util.Date;
 import java.util.List;
 
+/** Operaciones de persistencia específicas para las adopciones. */
 public interface IAdopcionDao extends IDao<Adopcion, Integer> {
+    /** Devuelve el siguiente identificador numérico disponible. */
     int siguienteId();
 
-    /**
-     * Todas las solicitudes/adopciones de un adoptante.
-     */
+    /** Busca las solicitudes activas de un adoptante. */
     List<Adopcion> buscarPorAdoptante(int idAdoptante);
 
-    /**
-     * Todas las solicitudes/adopciones de un animal.
-     */
+    /** Busca las solicitudes activas de un animal. */
     List<Adopcion> buscarPorAnimal(int idAnimal);
 
-    /**
-     * Cambia el estado y guarda la fecha de resolución.
-     */
+    /** Actualiza el estado y la fecha de resolución de una adopción. */
     boolean cambiarEstado(int idAdopcion, String estado, Date fechaResolucion);
 
-    /**
-     * Añade un seguimiento al array seguimiento ($push).
-     */
+    /** Añade un seguimiento a la adopción. */
     boolean anadirSeguimiento(int idAdopcion, Seguimiento seguimiento);
 }

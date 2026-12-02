@@ -12,16 +12,14 @@ import org.bson.Document;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Acceso a datos de animales y su historial médico. */
 public class AnimalDao extends Dao<Animal, Integer> implements IAnimalDao {
     public AnimalDao() {
         super("animales");
     }
 
-    // ---------- Conversión Animal <-> Document ----------
-
     @Override
     protected Document aDocumento(Animal a) {
-        // El historial médico se guarda como array de subdocumentos (EMBEBIDO)
         List<Document> historial = new ArrayList<>();
         for (RegistroMedico r : a.getHistorialMedico()) {
             historial.add(new Document("fecha", r.getFecha())
@@ -67,8 +65,7 @@ public class AnimalDao extends Dao<Animal, Integer> implements IAnimalDao {
         return a.getId();
     }
 
-    // ---------- Específicos de animales ----------
-
+    /** Añade un registro al historial médico del animal. */
     @Override
     public boolean anadirRegistroMedico(int idAnimal, RegistroMedico reg) {
         Document d = new Document("fecha", reg.getFecha())
@@ -78,6 +75,7 @@ public class AnimalDao extends Dao<Animal, Integer> implements IAnimalDao {
                 .getMatchedCount() > 0;
     }
 
+    /** Actualiza el estado del animal sin reemplazar el resto del documento. */
     @Override
     public boolean cambiarEstado(int idAnimal, String estado) {
         return coleccion.updateOne(Filters.eq("_id", idAnimal), Updates.set("estado", estado))

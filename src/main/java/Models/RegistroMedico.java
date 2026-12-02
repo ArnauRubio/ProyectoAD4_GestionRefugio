@@ -4,18 +4,19 @@ import java.time.LocalDate;
 import java.util.Date;
 
 /**
- * Un registro del historial médico de un animal.
- * Se guarda EMBEBIDO dentro del documento del animal (array "historialMedico").
+ * Registro del historial médico de un animal.
+ * Se guarda dentro del documento del animal.
  */
 public class RegistroMedico {
 
-    private Date fecha;        // formato aaaa-mm-dd
+    private Date fecha;
     private String descripcion;
     private String veterinario;
 
     public RegistroMedico() {
     }
 
+    /** Crea un registro médico con fecha, descripción y veterinario. */
     public RegistroMedico(Date fecha, String descripcion, String veterinario) {
         this.fecha = fecha;
         this.descripcion = descripcion;

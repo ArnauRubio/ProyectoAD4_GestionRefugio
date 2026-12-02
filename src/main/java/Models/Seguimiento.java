@@ -4,18 +4,19 @@ import java.time.LocalDate;
 import java.util.Date;
 
 /**
- * Visita o revisión de seguimiento de una adopción aprobada.
- * Se guarda EMBEBIDO en el array "seguimiento" de la adopción.
+ * Visita o revisión asociada a una adopción.
+ * Se guarda dentro del documento de la adopción.
  */
 public class Seguimiento {
 
-    private Date fecha;       // aaaa-mm-dd
+    private Date fecha;
     private String comentario;
     private Adopcion adopcion;
 
     public Seguimiento() {
     }
 
+    /** Crea un seguimiento con su fecha, comentario y adopción asociada. */
     public Seguimiento(Date fecha, String comentario, Adopcion adopcion) {
         this.fecha = fecha;
         this.comentario = comentario;

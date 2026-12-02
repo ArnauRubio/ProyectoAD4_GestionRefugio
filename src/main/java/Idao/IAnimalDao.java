@@ -4,19 +4,14 @@ import Dao.Dao;
 import Models.Animal;
 import Models.RegistroMedico;
 
+/** Operaciones de persistencia específicas para los animales. */
 public interface IAnimalDao extends IDao<Animal, Integer> {
-    /**
-     * Calcula el siguiente _id libre (el mayor + 1).
-     */
+    /** Devuelve el siguiente identificador numérico disponible. */
     int siguienteId();
 
-    /**
-     * Añade un registro al array historialMedico ($push).
-     */
+    /** Añade un registro al historial médico del animal. */
     boolean anadirRegistroMedico(int idAnimal, RegistroMedico registro);
 
-    /**
-     * Cambia solo el campo estado ($set).
-     */
+    /** Actualiza el estado del animal. */
     boolean cambiarEstado(int idAnimal, String estado);
 }

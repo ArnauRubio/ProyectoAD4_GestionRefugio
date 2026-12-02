@@ -12,12 +12,11 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+/** Acceso a datos de adopciones y sus seguimientos. */
 public class AdopcionDao extends Dao<Adopcion, Integer> implements IAdopcionDao {
     public AdopcionDao() {
         super("adopciones");
     }
-
-    // ---------- Conversión Adopcion <-> Document ----------
 
     @Override
     protected Document aDocumento(Adopcion a) {
@@ -26,13 +25,13 @@ public class AdopcionDao extends Dao<Adopcion, Integer> implements IAdopcionDao 
             seguimientos.add(new Document("fecha", s.getFecha()).append("comentario", s.getComentario()));
         }
         return new Document("_id", a.getId())
-                .append("idAnimal", a.getAnimal().getId())            // REFERENCIA a animales
-                .append("idAdoptante", a.getAdoptante().getId())    // REFERENCIA a adoptantes
+                .append("idAnimal", a.getAnimal().getId())
+                .append("idAdoptante", a.getAdoptante().getId())
                 .append("fechaSolicitud", a.getFechaSolicitud())
                 .append("fechaResolucion", a.getFechaResolucion())
                 .append("estado", a.getEstado().name())
                 .append("observaciones", a.getObservaciones())
-                .append("seguimiento", seguimientos)            // EMBEBIDO
+                .append("seguimiento", seguimientos)
                 .append("eliminado", !a.isEnRefugio());
     }
 
@@ -63,18 +62,19 @@ public class AdopcionDao extends Dao<Adopcion, Integer> implements IAdopcionDao 
         return a.getId();
     }
 
-    // ---------- Específicos ----------
-
+    /** Busca adopciones activas asociadas al adoptante indicado. */
     @Override
     public List<Adopcion> buscarPorAdoptante(int idAdoptante) {
         return buscar(Filters.and(Filters.eq("idAdoptante", idAdoptante), Filters.ne("eliminado", true)));
     }
 
+    /** Busca adopciones activas asociadas al animal indicado. */
     @Override
     public List<Adopcion> buscarPorAnimal(int idAnimal) {
         return buscar(Filters.and(Filters.eq("idAnimal", idAnimal), Filters.ne("eliminado", true)));
     }
 
+    /** Actualiza el estado y la fecha en que se resolvió la adopción. */
     @Override
     public boolean cambiarEstado(int idAdopcion, String estado, Date fechaResolucion) {
         return coleccion.updateOne(Filters.eq("_id", idAdopcion),
@@ -82,6 +82,7 @@ public class AdopcionDao extends Dao<Adopcion, Integer> implements IAdopcionDao 
                 .getMatchedCount() > 0;
     }
 
+    /** Añade un seguimiento al documento de la adopción. */
     @Override
     public boolean anadirSeguimiento(int idAdopcion, Seguimiento s) {
         Document d = new Document("fecha", s.getFecha()).append("comentario", s.getComentario());

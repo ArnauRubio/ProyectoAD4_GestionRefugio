@@ -4,7 +4,9 @@ import Dao.ConexionBD;
 import com.mongodb.client.MongoCollection;
 import org.bson.Document;
 
+/** Comprobación sencilla de la conexión y de la colección de animales. */
 public class App {
+    /** Comprueba MongoDB, muestra el número de animales y cierra la conexión. */
     public static void main(String[] args) {
         ConexionBD conexion = ConexionBD.getInstancia();
         try {

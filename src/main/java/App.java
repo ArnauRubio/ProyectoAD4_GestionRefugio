@@ -28,18 +28,19 @@ import java.util.Date;
 import java.util.List;
 import java.security.GeneralSecurityException;
 
+/** Punto de entrada y menús de gestión del refugio. */
 public class App {
 
     static BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
 
     static Refugio refugio = new Refugio();
     static RefugioDao refugioDao = new RefugioDao();
-    // Listas con todos los objetos
+    /** Registros completos, incluidos los que se han dado de baja. */
     static List<Animal> all_animales = new ArrayList<>();
     static List<Adoptante> all_adoptantes = new ArrayList<>();
     static List<Adopcion> all_adopciones = new ArrayList<>();
 
-    // Listas con los objetos dados de alta
+    /** Registros activos que se muestran en las operaciones habituales. */
     static List<Animal> animales = new ArrayList<>();
     static List<Adoptante> adoptantes = new ArrayList<>();
     static List<Adopcion> adopciones = new ArrayList<>();
@@ -48,6 +49,11 @@ public class App {
     static AdoptanteDao adoptanteDao = new AdoptanteDao();
     static AdopcionDao adopcionDao = new AdopcionDao();
 
+    /**
+     * Inicia sesión, carga los datos y ejecuta el menú principal.
+     *
+     * @param args argumentos de inicio, no utilizados
+     */
     public static void main(String[] args) throws IOException, GeneralSecurityException {
         String usuarioSesion;
         try {
@@ -144,6 +150,7 @@ public class App {
         } while (opcion != 8);
     }
 
+    /** Solicita el acceso hasta iniciar sesión, alcanzar el límite o salir. */
     private static String iniciarSesion() throws IOException, GeneralSecurityException {
 
         int intentosFallidos = 0;
@@ -185,6 +192,7 @@ public class App {
         }
     }
 
+    /** Solicita las credenciales e intenta autenticar al usuario. */
     private static String pedirLogin() throws IOException, GeneralSecurityException {
         System.out.print("Usuario: ");
         String usuario = br.readLine();
@@ -202,6 +210,7 @@ public class App {
         return null;
     }
 
+    /** Solicita y registra un usuario nuevo. */
     private static void registrarUsuario() throws IOException, GeneralSecurityException {
         System.out.print("Nuevo usuario (4-20 letras o números): ");
         String usuario = br.readLine();
@@ -216,13 +225,14 @@ public class App {
             RegistroSesiones.registrarAlta(usuario);
             System.out.println("Usuario creado. Ya puedes iniciar sesión.");
         } catch (IllegalArgumentException e) {
-            System.out.println(e.getMessage());   // motivo: formato, usuario repetido...
+            System.out.println(e.getMessage());
         } finally {
             Arrays.fill(contrasena, '\0');
             Arrays.fill(confirmacion, '\0');
         }
     }
 
+    /** Verifica la contraseña actual y guarda la nueva contraseña del usuario. */
     private static void cambiarContrasena(String usuarioSesion) throws IOException, GeneralSecurityException {
         char[] contrasenaActual = leerContrasena("Contraseña actual: ");
         try {
@@ -252,6 +262,7 @@ public class App {
         }
     }
 
+    /** Lee una contraseña sin mostrarla cuando hay consola disponible. */
     private static char[] leerContrasena(String mensaje) throws IOException {
         Console consola = System.console();
         if (consola != null) {
@@ -264,6 +275,9 @@ public class App {
         return entrada == null ? new char[0] : entrada.toCharArray();
     }
 
+    /**
+     * Carga las entidades desde MongoDB y separa los registros activos del historial.
+     */
     public static void cargarDatosIniciales() {
         all_animales.clear();
         all_adoptantes.clear();
@@ -286,7 +300,6 @@ public class App {
             }
         }
 
-        // Se cargan después de animales y adoptantes porque son referencias.
         all_adopciones.addAll(adopcionDao.listarTodos());
         for (Adopcion adopcion : all_adopciones) {
             if (adopcion.isEnRefugio()) {
@@ -314,6 +327,7 @@ public class App {
 
     }
 
+    /** Exporta todas las colecciones de MongoDB a un fichero JSON. */
     public static void exportadorJSON() throws IOException {
         String carpeta = "exportacionesJSON";
         Files.createDirectories(Paths.get(carpeta));
@@ -323,6 +337,7 @@ public class App {
         System.out.println("Exportación JSON guardada en " + fichero);
     }
 
+    /** Exporta todas las colecciones de MongoDB a un fichero XML. */
     public static void exportadorXML() throws IOException {
         String carpeta = "exportacionesXML";
         Files.createDirectories(Paths.get(carpeta));
@@ -332,6 +347,7 @@ public class App {
         System.out.println("Exportación XML guardada en " + fichero);
     }
 
+    /** Agrupa las colecciones y sus documentos para exportarlos. */
     private static List<Document> obtenerDatosDeTodasLasColecciones() {
         MongoDatabase baseDatos = GestionDao.getInstancia().getBaseDatos();
         List<String> nombresColecciones = baseDatos.listCollectionNames().into(new ArrayList<>());
@@ -349,9 +365,7 @@ public class App {
     }
 
 
-    /**
-     * Muestra las opciones para administrar piezas.
-     */
+    /** Muestra el menú de gestión de animales. */
     public static void menuAnimales() throws IOException {
         int opcion = -1;
         do {
@@ -411,9 +425,7 @@ public class App {
         } while (opcion != 9);
     }
 
-    /**
-     * Pide los datos de un animal nuevo y lo guarda
-     */
+    /** Solicita los datos de un animal nuevo y lo guarda en MongoDB. */
     public static void altaAnimal() throws IOException {
         System.out.println("------");
         System.out.println("--- Alta animal ---");
@@ -439,19 +451,15 @@ public class App {
         animales.add(animal);
         all_animales.add(animal);
         System.out.println("Animal creado");
-        // BD
         animalDao.insertar(animal);
         System.out.println("✓ Animal dado de alta con id " + animal.getId());
     }
 
-    /**
-     * Elimina el animal seleccionado.
-     */
+    /** Da de baja el animal seleccionado sin borrarlo del historial. */
     public static void bajaAnimal() {
         System.out.println("------");
         System.out.println("--- Baja de animal ---");
 
-        // Se muestra lista de animales y eligen uno
         mostrarLista(animales);
         System.out.print("--> Opción: ");
 
@@ -482,15 +490,14 @@ public class App {
     }
 
     /**
-     * Permite cambiar los datos de un animal en alta.
+     * Permite modificar los datos de un animal activo.
      *
-     * @throws IOException si ocurre un error al leer la entrada
+     * @throws IOException si no se puede leer la entrada
      */
     public static void editarAnimal() throws IOException {
         System.out.println("------");
         System.out.println("--- Editar animal ---");
 
-        // Se muestra lista de animales y eligen uno
         mostrarLista(animales);
 
         System.out.print("--> Editar: ");
@@ -509,7 +516,6 @@ public class App {
             return;
         }
 
-        // Nuevos valores
         System.out.print("Nombre: ");
         String nombre = br.readLine();
         System.out.print("Especie: ");
@@ -524,7 +530,6 @@ public class App {
         String descripcion = br.readLine();
 
         EstadoAnimal estado = leerEstadoAnimal();
-        // Sobreescribir
         Animal animal = animales.get(opcion);
 
         animal.setNombre(nombre);
@@ -535,7 +540,6 @@ public class App {
         animal.setDescripcion(descripcion);
         animal.setEstado(estado);
 
-        // BD
         if (!animalDao.actualizar(animal)) {
             System.out.println("No se ha podido guardar el animal modificado.");
             return;
@@ -543,11 +547,7 @@ public class App {
         System.out.println("✓ Animal modificado.");
     }
 
-    /**
-     * Busca y muestra animal por nombre.
-     *
-     * @throws IOException si ocurre un error al leer la entrada
-     */
+    /** Busca animales activos por nombre y muestra sus datos. */
     public static void buscarAnimalPorNombre() throws IOException {
         System.out.println("------");
         System.out.println("--- Buscar animal por nombre ---");
@@ -576,11 +576,7 @@ public class App {
         }
     }
 
-    /**
-     * Busca y muestra animal por especie.
-     *
-     * @throws IOException si ocurre un error al leer la entrada
-     */
+    /** Busca animales activos por especie y muestra sus datos. */
     public static void buscarAnimalPorEspecie() throws IOException {
         System.out.println("------");
         System.out.println("--- Buscar animal por especie ---");
@@ -609,11 +605,7 @@ public class App {
         }
     }
 
-    /**
-     * Busca y muestra animal por raza.
-     *
-     * @throws IOException si ocurre un error al leer la entrada
-     */
+    /** Busca animales activos por raza y muestra sus datos. */
     public static void buscarAnimalPorRaza() throws IOException {
         System.out.println("------");
         System.out.println("--- Buscar animal por raza ---");
@@ -642,6 +634,7 @@ public class App {
         }
     }
 
+    /** Muestra las opciones para consultar y actualizar historiales médicos. */
     public static void menuHistorialMedico() throws IOException {
         int opcion = -1;
         do {
@@ -677,11 +670,11 @@ public class App {
         } while (opcion != 3);
     }
 
+    /** Muestra el historial médico del animal seleccionado. */
     public static void consultarHistorialMedico() {
         System.out.println("------");
         System.out.println("--- Consultar historial médico ---");
 
-        // Se muestra lista de animales y eligen uno
         mostrarLista(animales);
 
         System.out.print("--> Elige: ");
@@ -701,7 +694,6 @@ public class App {
         }
 
         Animal animal = animales.get(opcion);
-        // Mostrar historial de ese animal
         System.out.println("------");
         System.out.println("Historial médico:");
         for (RegistroMedico registro : animal.getHistorialMedico()) {
@@ -711,11 +703,11 @@ public class App {
         }
     }
 
+    /** Solicita una consulta médica y la persiste en el historial del animal. */
     public static void nuevaConsultaMedica() throws IOException {
         System.out.println("------");
         System.out.println("--- Nueva consulta médica ---");
 
-        // Se muestra lista de animales y eligen uno
         mostrarLista(animales);
 
         System.out.print("--> Elige: ");
@@ -735,7 +727,6 @@ public class App {
         }
 
         Animal animal = animales.get(opcion);
-        // Nueva consulta
         System.out.println("------");
         Date fecha = leerFecha("Fecha (dd/mm/yyyy): ");
         System.out.print("Descripción: ");
@@ -755,9 +746,7 @@ public class App {
         System.out.println("Registro médico guardado.");
     }
 
-    /**
-     * Muestra las opciones para administrar adoptantes.
-     */
+    /** Muestra el menú de gestión de adoptantes. */
     public static void menuAdoptantes() throws IOException {
         int opcion = -1;
         do {
@@ -817,9 +806,7 @@ public class App {
         } while (opcion != 9);
     }
 
-    /**
-     * Pide los datos de un adoptante nuevo y lo guarda
-     */
+    /** Solicita los datos de un adoptante nuevo y lo guarda en MongoDB. */
     public static void altaAdoptante() throws IOException {
         System.out.println("------");
         System.out.println("--- Alta adoptante ---");
@@ -847,19 +834,15 @@ public class App {
         adoptantes.add(adoptante);
         all_adoptantes.add(adoptante);
 
-        // BD
         adoptanteDao.insertar(adoptante);
         System.out.println("✓ Adoptante dado de alta con id " + adoptante.getId());
     }
 
-    /**
-     * Elimina el adoptante seleccionado.
-     */
+    /** Da de baja el adoptante seleccionado sin borrarlo del historial. */
     public static void bajaAdoptante() {
         System.out.println("------");
         System.out.println("--- Baja de adoptante ---");
 
-        // Se muestra lista de adoptantes y eligen uno
         mostrarLista(adoptantes);
         System.out.print("--> Opción: ");
 
@@ -890,15 +873,14 @@ public class App {
     }
 
     /**
-     * Permite cambiar los datos de un adoptante en alta.
+     * Permite modificar los datos de un adoptante activo.
      *
-     * @throws IOException si ocurre un error al leer la entrada
+     * @throws IOException si no se puede leer la entrada
      */
     public static void editarAdoptante() throws IOException {
         System.out.println("------");
         System.out.println("--- Editar adoptante ---");
 
-        // Se muestra lista de adoptantes y eligen una
         mostrarLista(adoptantes);
 
         System.out.print("--> Editar: ");
@@ -917,7 +899,6 @@ public class App {
             return;
         }
 
-        // Nuevos valores
         System.out.print("DNI: ");
         String dni = br.readLine();
         System.out.print("Nombre: ");
@@ -934,7 +915,6 @@ public class App {
         System.out.print("Preferencia: ");
         String pref = br.readLine();
 
-        // Sobreescribir
         Adoptante adopt = adoptantes.get(opcion);
 
         adopt.setDni(dni);
@@ -945,7 +925,6 @@ public class App {
         adopt.setEmail(email);
         adopt.setPreferencias(pref);
 
-        // BD
         if (!adoptanteDao.actualizar(adopt)) {
             System.out.println("No se ha podido guardar el adoptante modificado.");
             return;
@@ -953,11 +932,7 @@ public class App {
         System.out.println("✓ Adoptante modificado.");
     }
 
-    /**
-     * Busca y muestra adoptante por nombre.
-     *
-     * @throws IOException si ocurre un error al leer la entrada
-     */
+    /** Busca adoptantes activos por nombre y muestra sus datos. */
     public static void buscarAdoptantePorNombre() throws IOException {
         System.out.println("------");
         System.out.println("--- Buscar adoptante por nombre ---");
@@ -987,11 +962,7 @@ public class App {
         }
     }
 
-    /**
-     * Busca y muestra adoptante por apellidos.
-     *
-     * @throws IOException si ocurre un error al leer la entrada
-     */
+    /** Busca adoptantes activos por apellidos y muestra sus datos. */
     public static void buscarAdoptantePorApellidos() throws IOException {
         System.out.println("------");
         System.out.println("--- Buscar adoptante por apellidos ---");
@@ -1021,11 +992,7 @@ public class App {
         }
     }
 
-    /**
-     * Busca y muestra adoptante por DNI.
-     *
-     * @throws IOException si ocurre un error al leer la entrada
-     */
+    /** Busca adoptantes activos por DNI y muestra sus datos. */
     public static void buscarAdoptantePorDni() throws IOException {
         System.out.println("------");
         System.out.println("--- Buscar adoptante por DNI ---");
@@ -1055,11 +1022,11 @@ public class App {
         }
     }
 
+    /** Muestra las adopciones asociadas al adoptante seleccionado. */
     public static void consultarSolicitudesAdopciones() {
         System.out.println("------");
         System.out.println("--- Consultar solicitudes y adopciones ---");
 
-        // Se muestra lista de adoptantes y eligen una
         mostrarLista(adoptantes);
 
         System.out.print("--> Elige: ");
@@ -1096,9 +1063,7 @@ public class App {
         }
     }
 
-    /**
-     * Muestra las opciones para administrar adopciones.
-     */
+    /** Muestra el menú de gestión de adopciones. */
     public static void menuAdopciones() throws IOException {
         int opcion = -1;
         do {
@@ -1154,9 +1119,7 @@ public class App {
         } while (opcion != 8);
     }
 
-    /**
-     * Pide los datos de una adopcion nueva y lo guarda
-     */
+    /** Solicita los datos de una solicitud de adopción y la guarda. */
     public static void altaAdopcion() throws IOException {
         System.out.println("------");
         System.out.println("--- Alta adopción ---");
@@ -1239,19 +1202,15 @@ public class App {
         adopciones.add(adopcion);
         all_adopciones.add(adopcion);
 
-        // BD
         adopcionDao.insertar(adopcion);
         System.out.println("✓ Adopcion registrada.");
     }
 
-    /**
-     * Elimina la adopcion seleccionada.
-     */
+    /** Da de baja la adopción seleccionada sin borrarla del historial. */
     public static void bajaAdopcion() {
         System.out.println("------");
         System.out.println("--- Baja de adopcion ---");
 
-        // Se muestra lista de adopciones y eligen uno
         mostrarLista(adopciones);
         System.out.print("--> Opción: ");
 
@@ -1288,15 +1247,14 @@ public class App {
     }
 
     /**
-     * Permite cambiar los datos de un adoptante en alta.
+     * Permite modificar las fechas, observaciones y estado de una adopción.
      *
-     * @throws IOException si ocurre un error al leer la entrada
+     * @throws IOException si no se puede leer la entrada
      */
     public static void editarAdopcion() throws IOException {
         System.out.println("------");
         System.out.println("--- Editar adopción ---");
 
-        // Se muestra lista de adopciones y eligen una
         mostrarLista(adopciones);
 
         System.out.print("--> Editar: ");
@@ -1315,7 +1273,6 @@ public class App {
             return;
         }
 
-        // Nuevos valores
         Date fechaSolic = leerFecha("Fecha solicitud (dd/mm/yyyy): ");
 
         Date fechaResol = null;
@@ -1341,7 +1298,6 @@ public class App {
 
         EstadoAdopcion estado = leerEstadoAdopcion();
 
-        // Sobreescribir
         Adopcion adopc = adopciones.get(opcion);
 
         adopc.setFechaSolicitud(fechaSolic);
@@ -1349,7 +1305,6 @@ public class App {
         adopc.setObservaciones(observ);
         adopc.setEstado(estado);
 
-        // BD
         if (!adopcionDao.actualizar(adopc)) {
             System.out.println("No se ha podido guardar la adopción modificada.");
             return;
@@ -1357,11 +1312,7 @@ public class App {
         System.out.println("✓ Adopcion modificada.");
     }
 
-    /**
-     * Busca y muestra adopcion por animal.
-     *
-     * @throws IOException si ocurre un error al leer la entrada
-     */
+    /** Busca adopciones activas por nombre del animal. */
     public static void buscarAdopcionPorAnimal() throws IOException {
         System.out.println("------");
         System.out.println("--- Buscar adopcion por animal ---");
@@ -1391,11 +1342,7 @@ public class App {
         }
     }
 
-    /**
-     * Busca y muestra adopcion por adoptante.
-     *
-     * @throws IOException si ocurre un error al leer la entrada
-     */
+    /** Busca adopciones activas por nombre del adoptante. */
     public static void buscarAdopcionPorAdoptante() throws IOException {
         System.out.println("------");
         System.out.println("--- Buscar adopcion por adoptante ---");
@@ -1425,11 +1372,11 @@ public class App {
         }
     }
 
+    /** Solicita y guarda un seguimiento para la adopción seleccionada. */
     public static void nuevoSeguimiento() throws IOException {
         System.out.println("------");
         System.out.println("--- Nuevo seguimiento ---");
 
-        // Se muestra lista de adopciones y eligen una
         mostrarLista(adopciones);
 
         System.out.print("--> Editar: ");
@@ -1450,7 +1397,6 @@ public class App {
 
         mostrarLista(adopciones.get(opcion).getSeguimiento());
 
-        // Nuevo seguimiento
         Date fecha = leerFecha("Fecha (dd/mm/yyyy): ");
 
         System.out.print("Comentario: ");
@@ -1466,6 +1412,7 @@ public class App {
         System.out.println("Nuevo seguimiento añadido");
     }
 
+    /** Muestra el menú de información y administración del refugio. */
     public static void menuRefugio() throws IOException {
         int opcion = -1;
         do {
@@ -1517,6 +1464,7 @@ public class App {
         } while (opcion != 7);
     }
 
+    /** Muestra la información general del refugio. */
     public static void informacionGeneral() throws IOException {
         System.out.println("---**********************---");
         System.out.println("--- Bienvenido al Refugio " + refugio.getNombre() + "  ---");
@@ -1528,6 +1476,7 @@ public class App {
         System.out.println("---**********************---");
     }
 
+    /** Muestra los datos de contacto del refugio. */
     public static void datosContacto() throws IOException {
         System.out.println("---**********************---");
         System.out.println("--- Contactanos por estos medios  ---");
@@ -1537,6 +1486,7 @@ public class App {
         System.out.println("---**********************---");
     }
 
+    /** Solicita y guarda los datos generales y de contacto del refugio. */
     public static void modificarDatos() throws IOException {
         System.out.println("---** Introduce los nuevos datos **---");
         System.out.println("Nuevo nombre: ");
@@ -1555,6 +1505,7 @@ public class App {
         System.out.println("Datos cambiados con exito");
     }
 
+    /** Muestra el historial de adoptantes, incluidos los dados de baja. */
     public static void historialAfiliados() throws IOException {
         System.out.println("Hemos tenido en total " + all_adoptantes.size() + " afiliados");
         System.out.println("---** Estos son todos los afiliados que hemos tenido **---");
@@ -1563,6 +1514,7 @@ public class App {
         }
     }
 
+    /** Muestra el historial de animales, incluidos los dados de baja. */
     public static void historialAnimales() throws IOException {
         System.out.println("Hemos tenido en total " + all_animales.size() + " animales");
         System.out.println("---** Estos son todos los animales que hemos albergado **---");
@@ -1571,15 +1523,12 @@ public class App {
         }
     }
 
+    /** Muestra el número total de adopciones registradas. */
     public static void historialAdopciones() throws IOException {
         System.out.println("¡Hemos logrado que " + all_adopciones.size() + " animales encontraran una nueva familia! Y sumando!!");
     }
-
-
-    // MÉTODOS COMUNES
-
     /**
-     * Muestra los elementos de una lista.
+     * Muestra los elementos de una lista con el índice que se usa en los menús.
      *
      * @param lista elementos que se van a mostrar
      */
@@ -1591,6 +1540,7 @@ public class App {
         }
     }
 
+    /** Solicita una edad entera no negativa. */
     private static int leerEdad() throws IOException {
         while (true) {
             System.out.print("Edad: ");
@@ -1611,6 +1561,7 @@ public class App {
         }
     }
 
+    /** Solicita el sexo hasta recibir uno de los valores admitidos. */
     private static Sexo leerSexo() throws IOException {
         while (true) {
             System.out.print("Sexo (M | H): ");
@@ -1628,6 +1579,7 @@ public class App {
         }
     }
 
+    /** Solicita una fecha válida con formato {@code dd/MM/yyyy}. */
     private static Date leerFecha(String mensaje) throws IOException {
         while (true) {
             System.out.print(mensaje);
@@ -1643,6 +1595,7 @@ public class App {
         }
     }
 
+    /** Convierte una fecha estricta con formato {@code dd/MM/yyyy}. */
     private static Date parsearFecha(String entrada) throws ParseException {
         SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
         formato.setLenient(false);
@@ -1654,6 +1607,7 @@ public class App {
         return fecha;
     }
 
+    /** Solicita un estado de animal válido. */
     private static EstadoAnimal leerEstadoAnimal() throws IOException {
         while (true) {
             System.out.print("Estado (Disponible | Reservado | Adoptado | Tratamiento): ");
@@ -1669,6 +1623,7 @@ public class App {
         }
     }
 
+    /** Solicita un estado de adopción válido. */
     private static EstadoAdopcion leerEstadoAdopcion() throws IOException {
         while (true) {
             System.out.print("Estado (Pendiente | Aprobada | Rechazada): ");
@@ -1683,6 +1638,7 @@ public class App {
         }
     }
 
+    /** Compara dos textos sin distinguir mayúsculas de minúsculas. */
     private static boolean esIgualIgnoreCase(String valor, String esperado) {
         return valor != null && esperado != null && valor.equalsIgnoreCase(esperado);
     }
